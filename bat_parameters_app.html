@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BAT Dynamic Simulation — Parameter Input</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:        #0c0f14;
+    --panel:     #13181f;
+    --border:    #1e2730;
+    --accent:    #00c2ff;
+    --accent2:   #0077aa;
+    --warn:      #f59e0b;
+    --text:      #d4dde8;
+    --muted:     #5a6a7a;
+    --label:     #8fa4b8;
+    --good:      #22d3a0;
+    --radius:    6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600; font-size: 13px; color: #fff;
+  }
+  .logo-text { line-height: 1.2; }
+  .logo-text strong { font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+  .logo-text span { font-size: 11px; color: var(--muted); letter-spacing: .05em; }
+
+  .header-actions { display: flex; gap: 10px; }
+  .btn {
+    padding: 8px 18px; border-radius: var(--radius);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; transition: all .15s;
+  }
+  .btn-ghost {
+    background: transparent; color: var(--label);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: var(--accent); color: #000; font-weight: 600;
+  }
+  .btn-primary:hover { background: #33cfff; }
+  .btn-warn {
+    background: transparent; color: var(--warn);
+    border: 1px solid var(--warn);
+  }
+  .btn-warn:hover { background: rgba(245,158,11,.1); }
+
+  /* ── Layout ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 61px);
+  }
+
+  /* ── Sidebar nav ── */
+  nav {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky; top: 61px;
+    height: calc(100vh - 61px);
+    overflow-y: auto;
+  }
+  .nav-section { margin-bottom: 4px; }
+  .nav-heading {
+    font-size: 10px; font-weight: 600; letter-spacing: .12em;
+    color: var(--muted); text-transform: uppercase;
+    padding: 8px 20px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 20px; cursor: pointer;
+    color: var(--label); font-size: 13px;
+    border-left: 2px solid transparent;
+    transition: all .12s;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .nav-item.active {
+    color: var(--accent); border-left-color: var(--accent);
+    background: rgba(0,194,255,.06);
+  }
+  .nav-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0;
+    transition: background .12s;
+  }
+  .nav-item.active .nav-dot { background: var(--accent); }
+  .nav-item.filled .nav-dot { background: var(--good); }
+
+  /* ── Main content ── */
+  main {
+    padding: 32px 40px;
+    overflow-y: auto;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-header {
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    letter-spacing: .1em; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .section-title {
+    font-size: 22px; font-weight: 600; margin-bottom: 6px;
+  }
+  .section-desc { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  /* ── Parameter grid ── */
+  .param-group {
+    margin-bottom: 32px;
+  }
+  .param-group-title {
+    font-size: 11px; font-weight: 600; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .param-group-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .param-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .param-grid.wide { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+  .param-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    transition: border-color .15s;
+  }
+  .param-card:focus-within { border-color: var(--accent2); }
+
+  .param-label {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .param-name {
+    font-size: 12px; color: var(--label); font-weight: 500;
+  }
+  .param-symbol {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; color: var(--accent); font-style: italic;
+  }
+  .param-unit {
+    font-size: 11px; color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .param-input-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  input[type="number"], input[type="text"], select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 7px 10px;
+    width: 100%;
+    transition: border-color .12s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input:focus, select:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .unit-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    white-space: nowrap; flex-shrink: 0;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    border-radius: 3px; padding: 5px 8px;
+  }
+
+  .param-hint {
+    font-size: 11px; color: var(--muted);
+    margin-top: 5px; line-height: 1.5;
+  }
+
+  /* ── Equation reference box ── */
+  .eq-box {
+    background: rgba(0,194,255,.05);
+    border: 1px solid rgba(0,194,255,.2);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; color: var(--label); line-height: 1.8;
+  }
+  .eq-box .eq-label {
+    font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 6px; font-family: 'IBM Plex Sans', sans-serif;
+  }
+
+  /* ── Output panel ── */
+  .output-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-top: 32px;
+  }
+  .output-panel h3 {
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 14px; color: var(--good);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .output-panel h3::before {
+    content: ''; display: inline-block;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--good);
+  }
+  .output-code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; color: var(--text);
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .copy-row {
+    display: flex; justify-content: flex-end; margin-top: 12px;
+  }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    height: 3px; background: var(--border);
+    border-radius: 2px; overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px; transition: width .3s ease;
+  }
+
+  /* ── Architecture diagram ── */
+  .arch-svg-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 28px;
+    overflow-x: auto;
+  }
+  .arch-svg-wrap svg { min-width: 700px; width: 100%; height: auto; }
+
+  /* ── Improvement cards ── */
+  .improve-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .improve-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: border-color .15s;
+  }
+  .improve-card:hover { border-color: var(--accent2); }
+  .improve-tag {
+    display: inline-block;
+    font-size: 10px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; padding: 3px 8px;
+    border-radius: 3px; margin-bottom: 10px;
+  }
+  .tag-pinn    { background: rgba(0,194,255,.15); color: var(--accent); }
+  .tag-mpc     { background: rgba(34,211,160,.15); color: var(--good); }
+  .tag-rl      { background: rgba(168,85,247,.15);  color: #c084fc; }
+  .tag-gp      { background: rgba(245,158,11,.15);  color: var(--warn); }
+  .tag-fault   { background: rgba(239,68,68,.15);   color: #f87171; }
+  .tag-obs     { background: rgba(99,102,241,.15);  color: #a5b4fc; }
+  .improve-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .improve-desc  { font-size: 12px; color: var(--label); line-height: 1.7; }
+  .improve-refs  {
+    margin-top: 10px; font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--muted); border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .improve-badge {
+    display: inline-block; font-size: 10px;
+    background: rgba(255,255,255,.05); border: 1px solid var(--border);
+    border-radius: 3px; padding: 2px 6px; margin-right: 4px; margin-top: 4px;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--good); color: #000;
+    font-size: 13px; font-weight: 600;
+    padding: 10px 20px; border-radius: 6px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .shell { grid-template-columns: 1fr; }
+    nav { display: none; }
+    main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">BAT</div>
+    <div class="logo-text">
+      <strong>Altaeros BAT — Dynamic Simulation</strong><br>
+      <span>PARAMETER INPUT INTERFACE · Vermillion et al. (2014)</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-warn" onclick="resetAll()">Reset All</button>
+    <button class="btn btn-ghost" onclick="exportJSON()">Export JSON</button>
+    <button class="btn btn-primary" onclick="exportPython()">Export Python Dict</button>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- Sidebar -->
+  <nav>
+    <div class="nav-section">
+      <div class="nav-heading">Model Components</div>
+      <div class="nav-item active" onclick="showSection('shroud')" id="nav-shroud">
+        <span class="nav-dot"></span> Shroud Inertia
+      </div>
+      <div class="nav-item" onclick="showSection('aero')" id="nav-aero">
+        <span class="nav-dot"></span> Aerodynamics
+      </div>
+      <div class="nav-item" onclick="showSection('tether')" id="nav-tether">
+        <span class="nav-dot"></span> Tether Dynamics
+      </div>
+      <div class="nav-item" onclick="showSection('base')" id="nav-base">
+        <span class="nav-dot"></span> Base Station
+      </div>
+      <div class="nav-item" onclick="showSection('winch')" id="nav-winch">
+        <span class="nav-dot"></span> Winches
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-heading">Simulation Setup</div>
+      <div class="nav-item" onclick="showSection('init')" id="nav-init">
+        <span class="nav-dot"></span> Initial Conditions
+      </div>
+      <div class="nav-item" onclick="showSection('wind')" id="nav-wind">
+        <span class="nav-dot"></span> Wind Profile
+      </div>
+      <div class="nav-item" onclick="showSection('control')" id="nav-control">
+        <span class="nav-dot"></span> Control Gains
+      </div>
+      <div class="nav-item" onclick="showSection('envelope')" id="nav-envelope">
+        <span class="nav-dot"></span> Flying Envelope
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-heading">Architecture</div>
+      <div class="nav-item" onclick="showSection('arch')" id="nav-arch">
+        <span class="nav-dot"></span> Control Diagram
+      </div>
+      <div class="nav-item" onclick="showSection('improve')" id="nav-improve">
+        <span class="nav-dot"></span> Improvement Ideas
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-heading">Output</div>
+      <div class="nav-item" onclick="showSection('output')" id="nav-output">
+        <span class="nav-dot"></span> Preview &amp; Export
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Progress -->
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width:11%"></div></div>
+
+    <!-- ══ SHROUD INERTIA ══ -->
+    <div class="section active" id="sec-shroud">
+      <div class="section-header">
+        <div class="section-eyebrow">Eq. 1–2 · 6-DOF Model</div>
+        <div class="section-title">Shroud Inertia &amp; Mass</div>
+        <div class="section-desc">Physical properties of the helium-filled shroud + turbine assembly. The shroud is treated as nearly axisymmetric, so cross-inertia terms are neglected.</div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Mass Properties</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Total Shroud Mass</span>
+              <span class="param-symbol">m</span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_m" value="150" step="0.1" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">kg</span>
+            </div>
+            <div class="param-hint">Combined mass of helium bag, turbine, nacelle, and structural elements</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Roll Inertia</span>
+              <span class="param-symbol">I<sub>xx</sub></span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_Ixx" value="850" step="1" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">kg·m²</span>
+            </div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Pitch Inertia</span>
+              <span class="param-symbol">I<sub>yy</sub></span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_Iyy" value="650" step="1" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">kg·m²</span>
+            </div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Yaw Inertia</span>
+              <span class="param-symbol">I<sub>zz</sub></span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_Izz" value="850" step="1" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">kg·m²</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Buoyancy &amp; Geometry</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Total Buoyant Force</span>
+              <span class="param-symbol">F<sub>b</sub></span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_Fb" value="2200" step="10" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">N</span>
+            </div>
+            <div class="param-hint">Net buoyant lift generated by helium volume</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Shroud Diameter</span>
+              <span class="param-symbol">d<sub>ref</sub></span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_dref" value="4.5" step="0.1" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">m</span>
+            </div>
+            <div class="param-hint">Reference length for moment coefficient calculations</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Reference Area</span>
+              <span class="param-symbol">A<sub>ref</sub></span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_Aref" value="15.9" step="0.1" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">m²</span>
+            </div>
+            <div class="param-hint">Shroud throat cross-sectional area</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">CoB–CoM x Offset</span>
+              <span class="param-symbol">Δx</span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_dx" value="0.0" step="0.01" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">m</span>
+            </div>
+            <div class="param-hint">+ve = CoM forward of CoB. Crucial for pitch stability (Fig. 3)</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">CoB–CoM z Offset</span>
+              <span class="param-symbol">Δz</span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_dz" value="0.0" step="0.01" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">m</span>
+            </div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Air Density</span>
+              <span class="param-symbol">ρ</span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_rho" value="1.225" step="0.001" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">kg/m³</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Tether Attachment Geometry (Eq. 10)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Fwd. Tether x-dist from CoM</span>
+              <span class="param-symbol">a</span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_a" value="2.0" step="0.05" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">m</span>
+            </div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Aft Tether x-dist from CoM</span>
+              <span class="param-symbol">b</span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_b" value="2.0" step="0.05" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">m</span>
+            </div>
+          </div>
+          <div class="param-card">
+            <div class="param-label">
+              <span class="param-name">Tether z-dist from CoM</span>
+              <span class="param-symbol">c</span>
+            </div>
+            <div class="param-input-row">
+              <input type="number" id="p_c" value="1.5" step="0.05" oninput="markFilled('shroud')"/>
+              <span class="unit-badge">m</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ AERODYNAMICS ══ -->
+    <div class="section" id="sec-aero">
+      <div class="section-header">
+        <div class="section-eyebrow">Eq. 3–6 · CFD-Identified Polynomials</div>
+        <div class="section-title">Aerodynamic Coefficients</div>
+        <div class="section-desc">Polynomial coefficients identified from CFD results. Forces scale with ½ρv²A<sub>ref</sub>; moments with ½ρv²A<sub>ref</sub>d<sub>ref</sub>.</div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-label">Force Coefficient Polynomials (Eq. 4)</div>
+        C<sub>d</sub> = a₀ + a₁α² + a₂β² + a₃h²<sub>t</sub><br>
+        C<sub>s</sub> = c₀ + c₁β<br>
+        C<sub>l</sub> = b₀ + b₁α
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Drag Coefficients</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Zero-incidence drag</span><span class="param-symbol">a₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_a0" value="0.08" step="0.001" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">AoA² drag sensitivity</span><span class="param-symbol">a₁</span></div>
+            <div class="param-input-row"><input type="number" id="p_a1" value="0.02" step="0.001" oninput="markFilled('aero')"/><span class="unit-badge">rad⁻²</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Sideslip² drag sensitivity</span><span class="param-symbol">a₂</span></div>
+            <div class="param-input-row"><input type="number" id="p_a2" value="0.02" step="0.001" oninput="markFilled('aero')"/><span class="unit-badge">rad⁻²</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Turbine momentum drag</span><span class="param-symbol">a₃</span></div>
+            <div class="param-input-row"><input type="number" id="p_a3" value="0.001" step="0.0001" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Lift Coefficients</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Zero-AoA lift</span><span class="param-symbol">b₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_b0" value="0.0" step="0.01" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Lift slope</span><span class="param-symbol">b₁</span></div>
+            <div class="param-input-row"><input type="number" id="p_b1" value="1.8" step="0.01" oninput="markFilled('aero')"/><span class="unit-badge">rad⁻¹</span></div>
+            <div class="param-hint">Positive value required for aerodynamic lift generation</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Side Force Coefficients</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Zero-sideslip side force</span><span class="param-symbol">c₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_c0" value="0.0" step="0.01" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Side force slope</span><span class="param-symbol">c₁</span></div>
+            <div class="param-input-row"><input type="number" id="p_c1" value="0.8" step="0.01" oninput="markFilled('aero')"/><span class="unit-badge">rad⁻¹</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-label">Moment Coefficient Polynomials (Eq. 6)</div>
+        C<sub>mx</sub> = d₀β + d₁h²<sub>t</sub><br>
+        C<sub>my</sub> = e₀ + e₁α − e₂(qd<sub>ref</sub>/v<sub>app</sub>)<br>
+        C<sub>mz</sub> = f₀β − f₁(rd<sub>ref</sub>/v<sub>app</sub>)
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Moment Coefficients</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Roll-from-sideslip</span><span class="param-symbol">d₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_d0" value="0.0" step="0.01" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Roll-from-turbine momentum</span><span class="param-symbol">d₁</span></div>
+            <div class="param-input-row"><input type="number" id="p_d1" value="0.001" step="0.0001" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Pitching moment (zero)</span><span class="param-symbol">e₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_e0" value="0.05" step="0.001" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Pitch moment slope</span><span class="param-symbol">e₁</span></div>
+            <div class="param-input-row"><input type="number" id="p_e1" value="0.5" step="0.01" oninput="markFilled('aero')"/><span class="unit-badge">rad⁻¹</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Pitch damping</span><span class="param-symbol">e₂</span></div>
+            <div class="param-input-row"><input type="number" id="p_e2" value="2.0" step="0.1" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+            <div class="param-hint">Always positive — stabilising pitch damping coefficient</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Yaw moment (sideslip)</span><span class="param-symbol">f₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_f0" value="0.6" step="0.01" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+            <div class="param-hint">Config. 1 value from paper: 0.6 (stable-in-β)</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Yaw damping</span><span class="param-symbol">f₁</span></div>
+            <div class="param-input-row"><input type="number" id="p_f1" value="5.0" step="0.1" oninput="markFilled('aero')"/><span class="unit-badge">—</span></div>
+            <div class="param-hint">Config. 1: 5.0 (d_ref·r/v_app coefficient)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TETHER ══ -->
+    <div class="section" id="sec-tether">
+      <div class="section-header">
+        <div class="section-eyebrow">Eq. 7 · Nonlinear Spring-Damper</div>
+        <div class="section-title">Tether Dynamics</div>
+        <div class="section-desc">Each of the 4 control tethers is modelled as a nonlinear spring-damper with 3 links and 2 lumped masses. Tension is always non-negative.</div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-label">Tether Tension (Eq. 7)</div>
+        T<sub>i</sub> = max(0, k<sub>t</sub>(‖r<sup>shroud</sup><sub>i</sub> − r<sup>bs</sup><sub>i</sub>‖ − l<sub>i</sub>) + b<sub>t</sub> · d/dt(‖r<sup>shroud</sup><sub>i</sub> − r<sup>bs</sup><sub>i</sub>‖))
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Mechanical Properties</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Tether Stiffness</span><span class="param-symbol">k<sub>t</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kt" value="5000" step="100" oninput="markFilled('tether')"/><span class="unit-badge">N/m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Tether Damping</span><span class="param-symbol">b<sub>t</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_bt" value="200" step="10" oninput="markFilled('tether')"/><span class="unit-badge">N·s/m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Tether Mass per Unit Length</span><span class="param-symbol">μ</span></div>
+            <div class="param-input-row"><input type="number" id="p_mu" value="0.08" step="0.001" oninput="markFilled('tether')"/><span class="unit-badge">kg/m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Minimum Allowable Tension</span><span class="param-symbol">T<sub>min</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_Tmin" value="50" step="5" oninput="markFilled('tether')"/><span class="unit-badge">N</span></div>
+            <div class="param-hint">Anti-windup threshold — controller prevents slack below this value</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Initial Unstretched Lengths (4 Tethers)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Fwd. Port (Tether 1)</span><span class="param-symbol">l₁</span></div>
+            <div class="param-input-row"><input type="number" id="p_l1" value="100" step="1" oninput="markFilled('tether')"/><span class="unit-badge">m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Fwd. Starboard (Tether 2)</span><span class="param-symbol">l₂</span></div>
+            <div class="param-input-row"><input type="number" id="p_l2" value="100" step="1" oninput="markFilled('tether')"/><span class="unit-badge">m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Aft Port (Tether 3)</span><span class="param-symbol">l₃</span></div>
+            <div class="param-input-row"><input type="number" id="p_l3" value="100" step="1" oninput="markFilled('tether')"/><span class="unit-badge">m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Aft Starboard (Tether 4)</span><span class="param-symbol">l₄</span></div>
+            <div class="param-input-row"><input type="number" id="p_l4" value="100" step="1" oninput="markFilled('tether')"/><span class="unit-badge">m</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Base Station Attachment Separation</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Longitudinal Separation</span><span class="param-symbol">—</span></div>
+            <div class="param-input-row"><input type="number" id="p_lsep" value="4.5" step="0.1" oninput="markFilled('tether')"/><span class="unit-badge">m</span></div>
+            <div class="param-hint">Config. 1 (stable): 4.5 m forward/aft separation</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Lateral Separation</span><span class="param-symbol">—</span></div>
+            <div class="param-input-row"><input type="number" id="p_wsep" value="7.0" step="0.1" oninput="markFilled('tether')"/><span class="unit-badge">m</span></div>
+            <div class="param-hint">Config. 1 (stable): 7.0 m port/starboard separation</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BASE STATION ══ -->
+    <div class="section" id="sec-base">
+      <div class="section-header">
+        <div class="section-eyebrow">Eq. 8 · Rotational Dynamics</div>
+        <div class="section-title">Base Station</div>
+        <div class="section-desc">The base station rotates about its vertical axis via a slew drive, aligning passively and/or actively with the wind direction.</div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Rotational Parameters</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Rotational Inertia</span><span class="param-symbol">I<sub>bs</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_Ibs" value="3000" step="100" oninput="markFilled('base')"/><span class="unit-badge">kg·m²</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Friction Moment Coefficient</span><span class="param-symbol">—</span></div>
+            <div class="param-input-row"><input type="number" id="p_Mf" value="200" step="10" oninput="markFilled('base')"/><span class="unit-badge">N·m</span></div>
+            <div class="param-hint">M<sup>friction</sup><sub>z</sub> retarding moment between rotating elements</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Slew Drive PD Controller (Section IV-D)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Proportional Gain</span><span class="param-symbol">k<sub>P,bs</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kPbs" value="500" step="10" oninput="markFilled('base')"/><span class="unit-badge">N·m/rad</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Derivative Gain</span><span class="param-symbol">k<sub>D,bs</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kDbs" value="200" step="10" oninput="markFilled('base')"/><span class="unit-badge">N·m·s/rad</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">High Deadband Threshold</span><span class="param-symbol">u<sup>high</sup><sub>bs</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_ubsH" value="300" step="10" oninput="markFilled('base')"/><span class="unit-badge">N·m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Low Deadband Threshold</span><span class="param-symbol">u<sup>low</sup><sub>bs</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_ubsL" value="100" step="10" oninput="markFilled('base')"/><span class="unit-badge">N·m</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ WINCHES ══ -->
+    <div class="section" id="sec-winch">
+      <div class="section-header">
+        <div class="section-eyebrow">Eq. 9 · Actuator Dynamics</div>
+        <div class="section-title">Winch Parameters</div>
+        <div class="section-desc">Four single-speed winches regulate the unstretched tether lengths. Commands are discrete: forward (+1), reverse (−1), or stop (0).</div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Winch Dynamics</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Actuator Time Constant</span><span class="param-symbol">τ<sub>w</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_tau" value="0.5" step="0.05" oninput="markFilled('winch')"/><span class="unit-badge">s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Steady-State Release Rate</span><span class="param-symbol">ω<sup>ss</sup><sub>w</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_wss" value="0.3" step="0.01" oninput="markFilled('winch')"/><span class="unit-badge">m/s</span></div>
+            <div class="param-hint">Maximum tether release/retract speed at full winch command</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Effective Winch Radius</span><span class="param-symbol">r<sub>w</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_rw" value="0.15" step="0.005" oninput="markFilled('winch')"/><span class="unit-badge">m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Winch Efficiency</span><span class="param-symbol">η</span></div>
+            <div class="param-input-row"><input type="number" id="p_eta" value="0.85" step="0.01" min="0" max="1" oninput="markFilled('winch')"/><span class="unit-badge">—</span></div>
+            <div class="param-hint">Used to calculate power consumed: P = η·Σ(T·ṙ)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Command Hysteresis Thresholds (Eq. 16)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">High Threshold</span><span class="param-symbol">ū<sup>high</sup></span></div>
+            <div class="param-input-row"><input type="number" id="p_uHigh" value="0.6" step="0.05" oninput="markFilled('winch')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Low Threshold</span><span class="param-symbol">ū<sup>low</sup></span></div>
+            <div class="param-input-row"><input type="number" id="p_uLow" value="0.2" step="0.05" oninput="markFilled('winch')"/><span class="unit-badge">—</span></div>
+            <div class="param-hint">Must be &lt; high threshold</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ INITIAL CONDITIONS ══ -->
+    <div class="section" id="sec-init">
+      <div class="section-header">
+        <div class="section-eyebrow">Simulation Setup</div>
+        <div class="section-title">Initial Conditions</div>
+        <div class="section-desc">State vector at t = 0. Position in ground-fixed frame; velocities and angles in body-fixed frame.</div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Position (Ground Frame)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">x position</span><span class="param-symbol">x<sub>g,0</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_xg0" value="0" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">y position</span><span class="param-symbol">y<sub>g,0</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_yg0" value="0" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Altitude</span><span class="param-symbol">z<sub>g,0</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_zg0" value="100" step="1" oninput="markFilled('init')"/><span class="unit-badge">m</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Body Velocities</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Axial velocity</span><span class="param-symbol">u₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_u0" value="0" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">m/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Lateral velocity</span><span class="param-symbol">v₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_v0" value="0" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">m/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Vertical velocity</span><span class="param-symbol">w₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_w0" value="0" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">m/s</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Euler Angles &amp; Angular Rates</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Roll angle</span><span class="param-symbol">φ₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_phi0" value="0" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">deg</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Pitch angle</span><span class="param-symbol">θ₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_theta0" value="10" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">deg</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Yaw angle</span><span class="param-symbol">ψ₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_psi0" value="0" step="0.1" oninput="markFilled('init')"/><span class="unit-badge">deg</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Roll rate</span><span class="param-symbol">p₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_p0" value="0" step="0.01" oninput="markFilled('init')"/><span class="unit-badge">rad/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Pitch rate</span><span class="param-symbol">q₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_q0" value="0" step="0.01" oninput="markFilled('init')"/><span class="unit-badge">rad/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Yaw rate</span><span class="param-symbol">r₀</span></div>
+            <div class="param-input-row"><input type="number" id="p_r0" value="0" step="0.01" oninput="markFilled('init')"/><span class="unit-badge">rad/s</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Simulation Time</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Duration</span><span class="param-symbol">T<sub>sim</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_Tsim" value="600" step="10" oninput="markFilled('init')"/><span class="unit-badge">s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Time Step</span><span class="param-symbol">dt</span></div>
+            <div class="param-input-row"><input type="number" id="p_dt" value="0.05" step="0.005" oninput="markFilled('init')"/><span class="unit-badge">s</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ WIND PROFILE ══ -->
+    <div class="section" id="sec-wind">
+      <div class="section-header">
+        <div class="section-eyebrow">Dryden Turbulence · MIL-F-8785C</div>
+        <div class="section-title">Wind Profile</div>
+        <div class="section-desc">Base wind conditions and optional Dryden turbulence model parameters as used in Section V-A simulations.</div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Base Wind</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Base Wind Speed</span><span class="param-symbol">V<sub>∞</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_Vinf" value="10" step="0.5" oninput="markFilled('wind')"/><span class="unit-badge">m/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Base Wind Heading</span><span class="param-symbol">ψ<sub>wind</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_psiWind" value="0" step="1" min="-180" max="180" oninput="markFilled('wind')"/><span class="unit-badge">deg</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Dryden Turbulence (at 100 m altitude)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Longitudinal Turbulence Intensity</span><span class="param-symbol">σ<sub>u</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_sigma_u" value="1.5" step="0.1" oninput="markFilled('wind')"/><span class="unit-badge">m/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Lateral Turbulence Intensity</span><span class="param-symbol">σ<sub>v</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_sigma_v" value="1.5" step="0.1" oninput="markFilled('wind')"/><span class="unit-badge">m/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Vertical Turbulence Intensity</span><span class="param-symbol">σ<sub>w</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_sigma_w" value="1.0" step="0.1" oninput="markFilled('wind')"/><span class="unit-badge">m/s</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Turbulence Scale Length</span><span class="param-symbol">L</span></div>
+            <div class="param-input-row"><input type="number" id="p_L_turb" value="533" step="10" oninput="markFilled('wind')"/><span class="unit-badge">m</span></div>
+            <div class="param-hint">MIL-F-8785C medium/high altitude value: 533 m</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ CONTROL GAINS ══ -->
+    <div class="section" id="sec-control">
+      <div class="section-header">
+        <div class="section-eyebrow">Section IV · LQ-Reduced Controller</div>
+        <div class="section-title">Control System Gains</div>
+        <div class="section-desc">Gains for the simplified 8-state lower-level controller (Eq. 13–15) and tension regulation gain. Full LQ design requires the K matrix from your linearization.</div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Setpoints</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Desired Altitude</span><span class="param-symbol">z<sub>des</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_zdes" value="100" step="5" oninput="markFilled('control')"/><span class="unit-badge">m</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Desired Pitch Angle</span><span class="param-symbol">θ<sub>des</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_thdes" value="10" step="0.5" oninput="markFilled('control')"/><span class="unit-badge">deg</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Attitude/Altitude Feedback Gains (simplified K)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Altitude error gain</span><span class="param-symbol">k<sub>z</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kz" value="0.05" step="0.001" oninput="markFilled('control')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Pitch error gain</span><span class="param-symbol">k<sub>θ</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kth" value="0.1" step="0.01" oninput="markFilled('control')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Roll error gain</span><span class="param-symbol">k<sub>φ</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kphi" value="0.08" step="0.01" oninput="markFilled('control')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Yaw error gain</span><span class="param-symbol">k<sub>ψ</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kpsi" value="0.06" step="0.01" oninput="markFilled('control')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Heave rate gain</span><span class="param-symbol">k<sub>w</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_kw" value="0.2" step="0.01" oninput="markFilled('control')"/><span class="unit-badge">—</span></div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Angular rate gain (p,q,r)</span><span class="param-symbol">k<sub>ω</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_komega" value="0.5" step="0.05" oninput="markFilled('control')"/><span class="unit-badge">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Tension Anti-Windup (Eq. 14)</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Tension Control Gain</span><span class="param-symbol">k<sub>tension</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_ktension" value="0.002" step="0.0001" oninput="markFilled('control')"/><span class="unit-badge">—</span></div>
+            <div class="param-hint">ū<sup>tension</sup><sub>i</sub> = k<sub>tension</sub>(T<sub>i</sub> − T<sub>min</sub>)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ FLYING ENVELOPE ══ -->
+    <div class="section" id="sec-envelope">
+      <div class="section-header">
+        <div class="section-eyebrow">Fig. 10 · Upper-Level Supervisor</div>
+        <div class="section-title">Flying Envelope Limits</div>
+        <div class="section-desc">Hard bounds that the upper-level supervisor enforces before passing setpoints to the lower-level controller (Eq. 11–12).</div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Altitude Limits</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Maximum Altitude</span><span class="param-symbol">z<sub>max</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_zmax" value="150" step="5" oninput="markFilled('envelope')"/><span class="unit-badge">m</span></div>
+            <div class="param-hint">Driven by excess buoyancy to lift tether weight</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Minimum Altitude</span><span class="param-symbol">z<sub>min</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_zmin" value="30" step="5" oninput="markFilled('envelope')"/><span class="unit-badge">m</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Pitch Limits</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Maximum Pitch Angle</span><span class="param-symbol">θ<sub>max</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_thmax" value="20" step="1" oninput="markFilled('envelope')"/><span class="unit-badge">deg</span></div>
+            <div class="param-hint">Hard-limited to 20° to avoid stall (all wind speeds)</div>
+          </div>
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Minimum Pitch Angle</span><span class="param-symbol">θ<sub>min</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_thmin" value="2" step="1" oninput="markFilled('envelope')"/><span class="unit-badge">deg</span></div>
+            <div class="param-hint">Must maintain sufficient aerodynamic lift at all times</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <div class="param-group-title">Tether Tension Limits</div>
+        <div class="param-grid">
+          <div class="param-card">
+            <div class="param-label"><span class="param-name">Maximum Tether Tension</span><span class="param-symbol">T<sub>max</sub></span></div>
+            <div class="param-input-row"><input type="number" id="p_Tmax" value="5000" step="100" oninput="markFilled('envelope')"/><span class="unit-badge">N</span></div>
+            <div class="param-hint">Structural limit — also restricts θ<sub>max</sub> at high wind speeds</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ARCHITECTURE ══ -->
+    <div class="section" id="sec-arch">
+      <div class="section-header">
+        <div class="section-eyebrow">Fig. 9 · Vermillion et al. (2014)</div>
+        <div class="section-title">Hierarchical Control Architecture</div>
+        <div class="section-desc">Two-level hierarchy: the upper-level supervisor maps desired states to the feasible flying envelope, while the lower-level controller drives the four winches to achieve those setpoints while keeping all tethers in tension.</div>
+      </div>
+
+      <div class="arch-svg-wrap">
+        <svg viewBox="0 0 860 540" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, sans-serif">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#00c2ff"/>
+            </marker>
+            <marker id="arrg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#22d3a0"/>
+            </marker>
+            <marker id="arrw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#8fa4b8"/>
+            </marker>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Background panels -->
+          <!-- Upper level box -->
+          <rect x="10" y="30" width="390" height="200" rx="8" fill="none" stroke="#0077aa" stroke-width="1.5" stroke-dasharray="6,3"/>
+          <text x="205" y="22" text-anchor="middle" fill="#00c2ff" font-size="11" font-weight="600" letter-spacing="1">UPPER LEVEL CONTROLLER</text>
+
+          <!-- Lower level box -->
+          <rect x="420" y="30" width="430" height="200" rx="8" fill="none" stroke="#22d3a0" stroke-width="1.5" stroke-dasharray="6,3"/>
+          <text x="635" y="22" text-anchor="middle" fill="#22d3a0" font-size="11" font-weight="600" letter-spacing="1">LOWER LEVEL CONTROLLER</text>
+
+          <!-- ── UPPER LEVEL blocks ── -->
+          <!-- Operator Inputs -->
+          <rect x="20" y="60" width="110" height="54" rx="5" fill="#13181f" stroke="#1e2730" stroke-width="1.2"/>
+          <text x="75" y="82" text-anchor="middle" fill="#8fa4b8" font-size="10" font-weight="600">OPERATOR</text>
+          <text x="75" y="96" text-anchor="middle" fill="#d4dde8" font-size="10">z_des , θ_des</text>
+          <text x="75" y="108" text-anchor="middle" fill="#5a6a7a" font-size="9">User inputs</text>
+
+          <!-- Wind sensor -->
+          <rect x="20" y="140" width="110" height="54" rx="5" fill="#13181f" stroke="#1e2730" stroke-width="1.2"/>
+          <text x="75" y="162" text-anchor="middle" fill="#8fa4b8" font-size="10" font-weight="600">WIND SENSOR</text>
+          <text x="75" y="176" text-anchor="middle" fill="#d4dde8" font-size="10">v_wind , ψ_wind</text>
+          <text x="75" y="188" text-anchor="middle" fill="#5a6a7a" font-size="9">Base station WS</text>
+
+          <!-- Map altitude setpoint -->
+          <rect x="160" y="60" width="110" height="48" rx="5" fill="#0a1520" stroke="#0077aa" stroke-width="1.2"/>
+          <text x="215" y="80" text-anchor="middle" fill="#00c2ff" font-size="10" font-weight="600">MAP ALTITUDE</text>
+          <text x="215" y="94" text-anchor="middle" fill="#d4dde8" font-size="10">SETPOINT</text>
+          <text x="215" y="104" text-anchor="middle" fill="#5a6a7a" font-size="9">Eq. 11</text>
+
+          <!-- Map pitch setpoint -->
+          <rect x="160" y="130" width="110" height="48" rx="5" fill="#0a1520" stroke="#0077aa" stroke-width="1.2"/>
+          <text x="215" y="150" text-anchor="middle" fill="#00c2ff" font-size="10" font-weight="600">MAP PITCH</text>
+          <text x="215" y="164" text-anchor="middle" fill="#d4dde8" font-size="10">SETPOINT</text>
+          <text x="215" y="174" text-anchor="middle" fill="#5a6a7a" font-size="9">Eq. 12</text>
+
+          <!-- Flying Envelope -->
+          <rect x="295" y="75" width="100" height="90" rx="5" fill="#0a1520" stroke="#f59e0b" stroke-width="1.2"/>
+          <text x="345" y="98" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="600">FLYING</text>
+          <text x="345" y="112" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="600">ENVELOPE</text>
+          <text x="345" y="130" text-anchor="middle" fill="#5a6a7a" font-size="9">z_max(v_wind)</text>
+          <text x="345" y="143" text-anchor="middle" fill="#5a6a7a" font-size="9">θ_max, θ_min</text>
+          <text x="345" y="156" text-anchor="middle" fill="#5a6a7a" font-size="9">Fig. 10</text>
+
+          <!-- ── LOWER LEVEL blocks ── -->
+          <!-- Attitude/IMU Feedback -->
+          <rect x="430" y="55" width="115" height="54" rx="5" fill="#0a1a12" stroke="#22d3a0" stroke-width="1.2"/>
+          <text x="488" y="75" text-anchor="middle" fill="#22d3a0" font-size="10" font-weight="600">ATTITUDE/IMU</text>
+          <text x="488" y="89" text-anchor="middle" fill="#22d3a0" font-size="10" font-weight="600">FEEDBACK</text>
+          <text x="488" y="103" text-anchor="middle" fill="#5a6a7a" font-size="9">z, φ, θ, ψ, ṗ,q̇,ṙ</text>
+
+          <!-- Attitude/Altitude Controller -->
+          <rect x="430" y="130" width="115" height="80" rx="5" fill="#0a1520" stroke="#0077aa" stroke-width="1.2"/>
+          <text x="488" y="152" text-anchor="middle" fill="#00c2ff" font-size="10" font-weight="600">ATTITUDE /</text>
+          <text x="488" y="166" text-anchor="middle" fill="#00c2ff" font-size="10" font-weight="600">ALTITUDE</text>
+          <text x="488" y="180" text-anchor="middle" fill="#d4dde8" font-size="10">CONTROL</text>
+          <text x="488" y="193" text-anchor="middle" fill="#5a6a7a" font-size="9">LQ reduced (Eq.13)</text>
+          <text x="488" y="204" text-anchor="middle" fill="#5a6a7a" font-size="9">8-state feedback</text>
+
+          <!-- Tension Controller -->
+          <rect x="565" y="130" width="105" height="80" rx="5" fill="#0a1520" stroke="#0077aa" stroke-width="1.2"/>
+          <text x="618" y="155" text-anchor="middle" fill="#00c2ff" font-size="10" font-weight="600">TETHER</text>
+          <text x="618" y="169" text-anchor="middle" fill="#00c2ff" font-size="10" font-weight="600">TENSION</text>
+          <text x="618" y="183" text-anchor="middle" fill="#d4dde8" font-size="10">CONTROL</text>
+          <text x="618" y="197" text-anchor="middle" fill="#5a6a7a" font-size="9">Eq. 14–15</text>
+          <text x="618" y="208" text-anchor="middle" fill="#5a6a7a" font-size="9">Anti-windup</text>
+
+          <!-- MIN block -->
+          <rect x="685" y="148" width="54" height="44" rx="5" fill="#13181f" stroke="#1e2730" stroke-width="1.2"/>
+          <text x="712" y="168" text-anchor="middle" fill="#8fa4b8" font-size="13" font-weight="700">min</text>
+          <text x="712" y="183" text-anchor="middle" fill="#5a6a7a" font-size="9">Eq. 15</text>
+
+          <!-- Map to {-1,0,1} -->
+          <rect x="752" y="130" width="90" height="80" rx="5" fill="#0a1520" stroke="#0077aa" stroke-width="1.2"/>
+          <text x="797" y="153" text-anchor="middle" fill="#00c2ff" font-size="10" font-weight="600">MAP TO</text>
+          <text x="797" y="167" text-anchor="middle" fill="#d4dde8" font-size="13" font-weight="700">{−1,0,1}</text>
+          <text x="797" y="184" text-anchor="middle" fill="#5a6a7a" font-size="9">Hysteresis</text>
+          <text x="797" y="197" text-anchor="middle" fill="#5a6a7a" font-size="9">Eq. 16</text>
+          <text x="797" y="208" text-anchor="middle" fill="#5a6a7a" font-size="9">Single-speed</text>
+
+          <!-- ── PLANT / SYSTEM ── -->
+          <!-- Winches -->
+          <rect x="240" y="310" width="120" height="60" rx="5" fill="#13181f" stroke="#1e2730" stroke-width="1.5"/>
+          <text x="300" y="334" text-anchor="middle" fill="#8fa4b8" font-size="11" font-weight="600">WINCHES (×4)</text>
+          <text x="300" y="350" text-anchor="middle" fill="#5a6a7a" font-size="9">l̇_i = v̄_i  (Eq. 9)</text>
+          <text x="300" y="362" text-anchor="middle" fill="#5a6a7a" font-size="9">Forward / Rev / Stop</text>
+
+          <!-- BAT Shroud -->
+          <rect x="390" y="300" width="150" height="80" rx="5" fill="#0c1820" stroke="#00c2ff" stroke-width="1.5" filter="url(#glow)"/>
+          <text x="465" y="326" text-anchor="middle" fill="#00c2ff" font-size="12" font-weight="700">BAT SHROUD</text>
+          <text x="465" y="342" text-anchor="middle" fill="#d4dde8" font-size="10">6-DOF Dynamics</text>
+          <text x="465" y="357" text-anchor="middle" fill="#5a6a7a" font-size="9">Eq. 1–6  (φ,θ,ψ,z,y,x)</text>
+          <text x="465" y="370" text-anchor="middle" fill="#5a6a7a" font-size="9">Tether tensions T_i</text>
+
+          <!-- Base Station -->
+          <rect x="570" y="310" width="130" height="60" rx="5" fill="#13181f" stroke="#1e2730" stroke-width="1.5"/>
+          <text x="635" y="334" text-anchor="middle" fill="#8fa4b8" font-size="11" font-weight="600">BASE STATION</text>
+          <text x="635" y="350" text-anchor="middle" fill="#5a6a7a" font-size="9">Slew drive PD  (Eq. 8)</text>
+          <text x="635" y="362" text-anchor="middle" fill="#5a6a7a" font-size="9">ψ_bs alignment</text>
+
+          <!-- Landing Controller -->
+          <rect x="60" y="310" width="140" height="60" rx="5" fill="#13181f" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <text x="130" y="333" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="600">AUTONOMOUS</text>
+          <text x="130" y="347" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="600">LANDING</text>
+          <text x="130" y="361" text-anchor="middle" fill="#5a6a7a" font-size="9">Range+touch sensors (Eq.17-18)</text>
+
+          <!-- Sensors feedback block -->
+          <rect x="280" y="440" width="300" height="55" rx="5" fill="#0a1a12" stroke="#22d3a0" stroke-width="1.2"/>
+          <text x="430" y="460" text-anchor="middle" fill="#22d3a0" font-size="10" font-weight="600">SENSOR SUITE</text>
+          <text x="430" y="476" text-anchor="middle" fill="#5a6a7a" font-size="9">GPS · Barometer · IMU · Load cells · Weather stations · Ultrasonic</text>
+          <text x="430" y="489" text-anchor="middle" fill="#5a6a7a" font-size="9">2.4 GHz wireless: Shroud ↔ Base Station ↔ Host PC</text>
+
+          <!-- ── ARROWS ── -->
+          <!-- Operator → Map Altitude -->
+          <line x1="130" y1="82" x2="158" y2="82" stroke="#00c2ff" stroke-width="1.3" marker-end="url(#arr)"/>
+          <!-- Wind → Map Pitch -->
+          <line x1="130" y1="167" x2="158" y2="155" stroke="#00c2ff" stroke-width="1.3" marker-end="url(#arr)"/>
+          <!-- Wind → Map Altitude (v_wind input) -->
+          <line x1="130" y1="152" x2="158" y2="90" stroke="#00c2ff" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arr)"/>
+
+          <!-- Map Altitude → Flying Envelope -->
+          <line x1="270" y1="84" x2="293" y2="105" stroke="#00c2ff" stroke-width="1.3" marker-end="url(#arr)"/>
+          <!-- Map Pitch → Flying Envelope -->
+          <line x1="270" y1="154" x2="293" y2="138" stroke="#00c2ff" stroke-width="1.3" marker-end="url(#arr)"/>
+
+          <!-- Flying Envelope → Att/Alt Controller (z_sp, θ_sp) -->
+          <line x1="395" y1="120" x2="428" y2="170" stroke="#00c2ff" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="403" y="148" fill="#00c2ff" font-size="9">z_sp, θ_sp</text>
+
+          <!-- Wind heading → Att/Alt (ψ_sp) -->
+          <line x1="75" y1="194" x2="75" y2="270" stroke="#5a6a7a" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="75" y1="270" x2="430" y2="200" stroke="#5a6a7a" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrw)"/>
+          <text x="200" y="266" fill="#5a6a7a" font-size="9">ψ_sp = ψ_wind</text>
+
+          <!-- IMU Feedback → Att/Alt -->
+          <line x1="488" y1="109" x2="488" y2="128" stroke="#22d3a0" stroke-width="1.3" marker-end="url(#arrg)"/>
+
+          <!-- Att/Alt → MIN -->
+          <line x1="545" y1="170" x2="683" y2="170" stroke="#00c2ff" stroke-width="1.3" marker-end="url(#arr)"/>
+          <text x="608" y="164" fill="#5a6a7a" font-size="9">ū_prelim</text>
+
+          <!-- Tension → MIN -->
+          <line x1="670" y1="170" x2="683" y2="170" stroke="#00c2ff" stroke-width="1.3"/>
+          <line x1="618" y1="210" x2="618" y2="228" stroke="#00c2ff" stroke-width="1.1" stroke-dasharray="3,2"/>
+          <line x1="618" y1="228" x2="712" y2="228" stroke="#00c2ff" stroke-width="1.1" stroke-dasharray="3,2"/>
+          <line x1="712" y1="228" x2="712" y2="194" stroke="#00c2ff" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)"/>
+          <text x="645" y="224" fill="#5a6a7a" font-size="9">ū_tension</text>
+
+          <!-- MIN → Map {-1,0,1} -->
+          <line x1="739" y1="170" x2="750" y2="170" stroke="#00c2ff" stroke-width="1.3" marker-end="url(#arr)"/>
+          <text x="740" y="163" fill="#5a6a7a" font-size="9">ū_semifinal</text>
+
+          <!-- Map → Winches -->
+          <line x1="797" y1="210" x2="797" y2="260" stroke="#00c2ff" stroke-width="1.5"/>
+          <line x1="797" y1="260" x2="300" y2="260" stroke="#00c2ff" stroke-width="1.5"/>
+          <line x1="300" y1="260" x2="300" y2="308" stroke="#00c2ff" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="548" y="254" fill="#00c2ff" font-size="9">ū_i ∈ {−1, 0, 1}</text>
+
+          <!-- Winches → Shroud -->
+          <line x1="360" y1="340" x2="388" y2="340" stroke="#8fa4b8" stroke-width="1.3" marker-end="url(#arrw)"/>
+          <text x="362" y="332" fill="#5a6a7a" font-size="9">l_i(t)</text>
+
+          <!-- Base station ↔ Shroud (tethers) -->
+          <line x1="570" y1="340" x2="542" y2="340" stroke="#8fa4b8" stroke-width="1.3" marker-end="url(#arrw)"/>
+          <text x="543" y="332" fill="#5a6a7a" font-size="9">T_i</text>
+
+          <!-- Landing → Winches -->
+          <line x1="200" y1="340" x2="238" y2="340" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+
+          <!-- Shroud → Sensors -->
+          <line x1="465" y1="380" x2="465" y2="438" stroke="#22d3a0" stroke-width="1.3" marker-end="url(#arrg)"/>
+
+          <!-- Base → Sensors -->
+          <line x1="635" y1="370" x2="580" y2="438" stroke="#22d3a0" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrg)"/>
+
+          <!-- Sensors → IMU (feedback loop) -->
+          <path d="M280 467 Q140 467 140 400 Q140 300 430 82" fill="none" stroke="#22d3a0" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrg)"/>
+
+          <!-- Tension sensors → Tension controller -->
+          <line x1="540" y1="440" x2="618" y2="212" stroke="#22d3a0" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrg)"/>
+
+          <!-- Base station slew drive feedback -->
+          <line x1="635" y1="310" x2="635" y2="232" stroke="#8fa4b8" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="635" y1="232" x2="430" y2="170" stroke="#8fa4b8" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrw)"/>
+
+          <!-- Legend -->
+          <rect x="10" y="500" width="840" height="32" rx="4" fill="#13181f" stroke="#1e2730" stroke-width="1"/>
+          <line x1="30" y1="516" x2="60" y2="516" stroke="#00c2ff" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="65" y="520" fill="#8fa4b8" font-size="10">Control signal</text>
+          <line x1="165" y1="516" x2="195" y2="516" stroke="#22d3a0" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrg)"/>
+          <text x="200" y="520" fill="#8fa4b8" font-size="10">Sensor feedback</text>
+          <line x1="320" y1="516" x2="350" y2="516" stroke="#8fa4b8" stroke-width="1.3" marker-end="url(#arrw)"/>
+          <text x="355" y="520" fill="#8fa4b8" font-size="10">Physical connection</text>
+          <line x1="485" y1="516" x2="515" y2="516" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+          <text x="520" y="520" fill="#8fa4b8" font-size="10">Landing mode (conditional)</text>
+          <rect x="680" y="508" width="10" height="10" rx="2" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="695" y="520" fill="#8fa4b8" font-size="10">Dashed = optional path</text>
+        </svg>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-label">Key Signal Flow Summary</div>
+        [z_des, θ_des, v_wind] → Upper Level → [z_sp, θ_sp, φ_sp=0, ψ_sp=ψ_wind] → Lower Level → ū_prelim<br>
+        [T₁..T₄] → Tension Control → ū_tension → min(ū_prelim, ū_tension) → map{−1,0,1} → Winches → l_i(t) → BAT
+      </div>
+    </div>
+
+    <!-- ══ IMPROVEMENTS ══ -->
+    <div class="section" id="sec-improve">
+      <div class="section-header">
+        <div class="section-eyebrow">Literature Review · 2020–2025</div>
+        <div class="section-title">Improvement Ideas Based on Recent Studies</div>
+        <div class="section-desc">Six research-backed enhancements to the Vermillion et al. (2014) baseline, ordered from most directly applicable to your PINN thesis work to broader system-level upgrades.</div>
+      </div>
+
+      <div class="improve-grid">
+
+        <div class="improve-card">
+          <span class="improve-tag tag-pinn">PINN · Your Thesis</span>
+          <div class="improve-title">Replace LQ Lower-Level with a PINN-MPC Surrogate</div>
+          <div class="improve-desc">The current reduced 8-state LQ controller is linearised around a single trim point. A Physics-Informed Neural Network trained on the 6-DOF BAT ODEs (Eq. 1–6) can serve as a fast, nonlinear prediction model inside an MPC loop — enforcing physical constraints (T_i ≥ T_min, θ ≤ θ_max) directly in the loss function rather than via post-hoc clipping. PINN-MPC has been demonstrated at IFAC 2024 (Toronto) to be computationally faster than classical ODE integration while retaining constraint accuracy.</div>
+          <div class="improve-refs">
+            <span class="improve-badge">IFAC ADCHEM 2024</span>
+            <span class="improve-badge">Vermillion [15] MPC 2012</span>
+            <span class="improve-badge">Your: pinn_codesign.py</span>
+          </div>
+        </div>
+
+        <div class="improve-card">
+          <span class="improve-tag tag-mpc">NMPC · Altitude Optimisation</span>
+          <div class="improve-title">Nonlinear MPC with Moving Horizon Estimation</div>
+          <div class="improve-desc">The upper-level supervisor currently uses a static flying envelope look-up (Fig. 10). Replacing this with NMPC + Moving Horizon Estimation (MHE) enables the system to predict future wind shear conditions and pre-emptively adjust altitude to the power-optimal zone. Reviewed studies (ScienceDirect, Oct. 2025) show NMPC+MHE reduces state estimation error under turbulence by handling model uncertainties that the Dryden model cannot fully capture. Particularly relevant for Egypt's low-to-mid altitude wind profiles with high directional variability.</div>
+          <div class="improve-refs">
+            <span class="improve-badge">Sciencedirect 2025 AWES Review</span>
+            <span class="improve-badge">Bafandeh &amp; Vermillion 2017</span>
+            <span class="improve-badge">NMPC + MHE</span>
+          </div>
+        </div>
+
+        <div class="improve-card">
+          <span class="improve-tag tag-gp">Gaussian Process · Wind Adaptation</span>
+          <div class="improve-title">GP-MPC for Spatiotemporal Wind Adaptation</div>
+          <div class="improve-desc">Gaussian Process regression fused with MPC (GP-MPC) can learn a real-time correction to the nominal aerodynamic model from on-board wind measurements. This directly addresses the key limitation identified in Fig. 18–19 of the paper: the gap between the CFD-identified polynomial coefficients and the actual aerodynamics (especially lateral asymmetries). GP-MPC has been applied to AWES for spatiotemporal wind field estimation, enabling the system to adapt its pitch/altitude setpoints to local wind conditions measured during flight.</div>
+          <div class="improve-refs">
+            <span class="improve-badge">AWES Review [237,238]</span>
+            <span class="improve-badge">GP-MPC Wind Adaptation</span>
+            <span class="improve-badge">Matches Paper §V-B gaps</span>
+          </div>
+        </div>
+
+        <div class="improve-card">
+          <span class="improve-tag tag-rl">Reinforcement Learning · Power Maximisation</span>
+          <div class="improve-title">Deep RL for Altitude &amp; Attitude Optimisation</div>
+          <div class="improve-desc">The current system targets a fixed desired altitude z_des. Deep Reinforcement Learning (DDPG / PPO) can instead learn an optimal altitude-selection policy that maximises net energy generation (accounting for winch losses η·Σ T_i·ṙ_i), adapting continuously to wind conditions. arXiv 2024 work on RL for turbulent wind harvesting shows significant improvement over fixed-setpoint strategies. For a buoyant system like the BAT that remains aloft during low wind — unlike kites — the RL agent can be trained offline on your existing PINN simulation.</div>
+          <div class="improve-refs">
+            <span class="improve-badge">arXiv 2412.13961</span>
+            <span class="improve-badge">DDPG / PPO</span>
+            <span class="improve-badge">Extremum Seeking baseline</span>
+          </div>
+        </div>
+
+        <div class="improve-card">
+          <span class="improve-tag tag-fault">Fault Tolerance · Safety</span>
+          <div class="improve-title">Fault-Tolerant Control &amp; Safety-Critical Constraints</div>
+          <div class="improve-desc">The 2014 system has no explicit fault detection — a winch failure or tether slack event is handled only through the tension anti-windup (Eq. 14–15). Recent safety-critical hybrid control methods (arXiv 2212.07199, CDC 2022) apply Hamilton-Jacobi reachability to compute safe sets for tethered airborne systems, ensuring the control always steers the BAT back to a safe region even under actuator faults. This is particularly important for autonomous landing in Egypt's desert wind conditions, where sand/dust can jam winch mechanisms.</div>
+          <div class="improve-refs">
+            <span class="improve-badge">arXiv 2212.07199</span>
+            <span class="improve-badge">HJ Reachability</span>
+            <span class="improve-badge">Fault-tolerant [241]</span>
+          </div>
+        </div>
+
+        <div class="improve-card">
+          <span class="improve-tag tag-obs">State Observer · Unmodelled Dynamics</span>
+          <div class="improve-title">PINN-Based State Observer for Added-Mass Effects</div>
+          <div class="improve-desc">The paper explicitly flags added (virtual) mass as an unmodelled effect causing altitude fluctuation discrepancies (§V-B). A PINN trained to estimate the full aerodynamic state — including virtual mass contributions and unsteady effects — can act as a physics-consistent observer feeding the lower-level controller. This is directly buildable on top of your existing bat_dynamics.py pipeline by augmenting the ODE residual loss with a virtual mass term, and aligns with the paper's stated future work direction for lateral dynamic modelling improvements.</div>
+          <div class="improve-refs">
+            <span class="improve-badge">Paper §V-B future work</span>
+            <span class="improve-badge">PINN observer</span>
+            <span class="improve-badge">Virtual/added mass</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-label">Recommended Priority for Your Thesis (PINN Co-Design Focus)</div>
+        1. PINN-MPC surrogate → directly extends pinn_codesign.py · 2. PINN observer for added mass → fills paper's §V-B gap<br>
+        3. GP-MPC wind adaptation → addresses lateral aero mismatch (Fig.18–19) · 4. RL altitude policy → extends Bafandeh &amp; Vermillion 2017<br>
+        5. NMPC+MHE upper level → replaces static envelope → 6. HJ safety sets → fault tolerance for Egypt deployment
+      </div>
+    </div>
+
+    <!-- ══ OUTPUT ══ -->
+    <div class="section" id="sec-output">
+      <div class="section-header">
+        <div class="section-eyebrow">Export</div>
+        <div class="section-title">Parameter Preview &amp; Export</div>
+        <div class="section-desc">All values currently entered across all sections. Copy as Python dict or JSON to paste directly into your simulation pipeline.</div>
+      </div>
+
+      <div class="output-panel">
+        <h3>Python Dictionary — bat_params</h3>
+        <div class="output-code" id="py-output">Click "Refresh Preview" to generate output.</div>
+        <div class="copy-row">
+          <button class="btn btn-ghost" onclick="refreshOutput()">Refresh Preview</button>
+          &nbsp;
+          <button class="btn btn-primary" onclick="copyOutput()">Copy to Clipboard</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast">Copied to clipboard ✓</div>
+
+<script>
+const sections = ['shroud','aero','tether','base','winch','init','wind','control','envelope','arch','improve','output'];
+const filled = {};
+
+function showSection(name) {
+  sections.forEach(s => {
+    document.getElementById('sec-'+s).classList.remove('active');
+    document.getElementById('nav-'+s).classList.remove('active');
+  });
+  document.getElementById('sec-'+name).classList.active;
+  document.getElementById('sec-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if (name === 'output') refreshOutput();
+  updateProgress();
+}
+
+function markFilled(section) {
+  filled[section] = true;
+  const el = document.getElementById('nav-'+section);
+  if (el) el.classList.add('filled');
+  updateProgress();
+}
+
+function updateProgress() {
+  const count = Object.keys(filled).length;
+  const pct = Math.round((count / (sections.length - 1)) * 100);
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+function v(id) {
+  const el = document.getElementById(id);
+  if (!el) return 'N/A';
+  return isNaN(parseFloat(el.value)) ? el.value : parseFloat(el.value);
+}
+
+function buildParams() {
+  return {
+    shroud: {
+      m: v('p_m'), Ixx: v('p_Ixx'), Iyy: v('p_Iyy'), Izz: v('p_Izz'),
+      Fb: v('p_Fb'), d_ref: v('p_dref'), A_ref: v('p_Aref'),
+      delta_x: v('p_dx'), delta_z: v('p_dz'), rho: v('p_rho'),
+      a_tether: v('p_a'), b_tether: v('p_b'), c_tether: v('p_c')
+    },
+    aerodynamics: {
+      force_coeffs: { a0:v('p_a0'),a1:v('p_a1'),a2:v('p_a2'),a3:v('p_a3'),
+                      b0:v('p_b0'),b1:v('p_b1'), c0:v('p_c0'),c1:v('p_c1') },
+      moment_coeffs: { d0:v('p_d0'),d1:v('p_d1'),e0:v('p_e0'),e1:v('p_e1'),
+                       e2:v('p_e2'),f0:v('p_f0'),f1:v('p_f1') }
+    },
+    tethers: {
+      k_tether: v('p_kt'), b_tether: v('p_bt'), mu: v('p_mu'),
+      T_min: v('p_Tmin'),
+      l0: [v('p_l1'),v('p_l2'),v('p_l3'),v('p_l4')],
+      long_sep: v('p_lsep'), lat_sep: v('p_wsep')
+    },
+    base_station: {
+      I_bs: v('p_Ibs'), M_friction: v('p_Mf'),
+      kP_bs: v('p_kPbs'), kD_bs: v('p_kDbs'),
+      u_bs_high: v('p_ubsH'), u_bs_low: v('p_ubsL')
+    },
+    winches: {
+      tau: v('p_tau'), omega_ss: v('p_wss'), r_winch: v('p_rw'),
+      eta: v('p_eta'), u_high_thresh: v('p_uHigh'), u_low_thresh: v('p_uLow')
+    },
+    initial_conditions: {
+      pos: [v('p_xg0'),v('p_yg0'),v('p_zg0')],
+      vel_body: [v('p_u0'),v('p_v0'),v('p_w0')],
+      euler_deg: [v('p_phi0'),v('p_theta0'),v('p_psi0')],
+      ang_rates: [v('p_p0'),v('p_q0'),v('p_r0')]
+    },
+    simulation: { T_sim: v('p_Tsim'), dt: v('p_dt') },
+    wind: {
+      V_inf: v('p_Vinf'), psi_wind_deg: v('p_psiWind'),
+      dryden: { sigma_u:v('p_sigma_u'),sigma_v:v('p_sigma_v'),
+                sigma_w:v('p_sigma_w'), L:v('p_L_turb') }
+    },
+    control: {
+      z_des: v('p_zdes'), theta_des_deg: v('p_thdes'),
+      gains: { kz:v('p_kz'),k_theta:v('p_kth'),k_phi:v('p_kphi'),
+               k_psi:v('p_kpsi'),kw:v('p_kw'),k_omega:v('p_komega') },
+      k_tension: v('p_ktension')
+    },
+    envelope: {
+      z_max: v('p_zmax'), z_min: v('p_zmin'),
+      theta_max_deg: v('p_thmax'), theta_min_deg: v('p_thmin'),
+      T_max: v('p_Tmax')
+    }
+  };
+}
+
+function toPythonDict(obj, indent=0) {
+  const pad = '    '.repeat(indent);
+  const pad2 = '    '.repeat(indent+1);
+  if (Array.isArray(obj)) return '[' + obj.join(', ') + ']';
+  if (typeof obj === 'object') {
+    const lines = Object.entries(obj).map(([k,val]) =>
+      `${pad2}"${k}": ${toPythonDict(val, indent+1)}`
+    );
+    return '{\n' + lines.join(',\n') + '\n' + pad + '}';
+  }
+  return obj;
+}
+
+function refreshOutput() {
+  const params = buildParams();
+  const pyStr = 'bat_params = ' + toPythonDict(params);
+  document.getElementById('py-output').textContent = pyStr;
+}
+
+function copyOutput() {
+  refreshOutput();
+  const text = document.getElementById('py-output').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  });
+}
+
+function exportJSON() {
+  const params = buildParams();
+  const blob = new Blob([JSON.stringify(params, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bat_sim_params.json';
+  a.click();
+}
+
+function exportPython() {
+  const params = buildParams();
+  const pyStr = '# BAT Dynamic Simulation Parameters\n# Vermillion et al. (2014) - IEEE TCST\n\n'
+              + 'bat_params = ' + toPythonDict(params) + '\n';
+  const blob = new Blob([pyStr], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bat_params.py';
+  a.click();
+}
+
+function resetAll() {
+  if (!confirm('Reset all fields to default values?')) return;
+  document.querySelectorAll('input[type="number"]').forEach(el => {
+    el.dispatchEvent(new Event('change'));
+  });
+  location.reload();
+}
+</script>
+</body>
+</html>

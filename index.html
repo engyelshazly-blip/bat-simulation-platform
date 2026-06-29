@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BAT Simulation — Elshazly et al. 2025</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d1117;--panel:#161b22;--border:#21262d;--b2:#30363d;
+  --text:#e6edf3;--muted:#8b949e;--lbl:#7d8590;
+  --acc:#2ea8ff;--grn:#3fb950;--grn2:#196c2e;--amb:#d29922;--red:#f85149;--pur:#bc8cff;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:13px}
+.app{display:grid;grid-template-columns:310px 1fr;min-height:100vh}
+
+/* sidebar */
+.sb{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+.sb-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.sb-head h1{font-size:13px;font-weight:600;margin-bottom:1px}
+.sb-head p{font-size:10px;color:var(--muted)}
+.sb-body{padding:10px 16px;flex:1;overflow-y:auto}
+.sl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--border)}
+.sl:first-child{margin-top:2px}
+.pr{margin-bottom:7px;display:grid;grid-template-columns:1fr 72px 28px;gap:4px;align-items:center}
+.pr span{font-size:11px;color:var(--lbl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr input{background:var(--bg);border:1px solid var(--b2);border-radius:4px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 5px;width:100%;text-align:right}
+.pr input:focus{outline:none;border-color:var(--acc)}
+.pr-unit{font-size:9px;color:var(--muted)}
+
+/* shroud selector */
+.shape-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:8px}
+.shape-btn{background:var(--bg);border:1px solid var(--b2);border-radius:5px;padding:7px 4px;text-align:center;cursor:pointer;transition:all .12s}
+.shape-btn:hover{border-color:var(--acc)}
+.shape-btn.active{border-color:var(--acc);background:rgba(46,168,255,.08)}
+.shape-btn .sname{font-size:10px;font-weight:600;color:var(--text)}
+.shape-btn .ssub{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* run */
+.run-wrap{padding:10px 16px;border-top:1px solid var(--border);flex-shrink:0}
+.run-btn{width:100%;padding:9px;border-radius:5px;border:none;background:var(--acc);color:#000;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s}
+.run-btn:hover{background:#4db8ff}
+.run-btn:disabled{background:#1a3a52;color:#4a6a7a;cursor:not-allowed}
+.run-status{margin-top:6px;font-size:10px;color:var(--muted);text-align:center;min-height:14px}
+.prog{height:3px;background:var(--border);border-radius:2px;margin-top:5px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--grn));border-radius:2px;width:0%;transition:width .1s}
+
+/* main */
+.main{padding:18px;overflow-y:auto}
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;gap:18px}
+.welcome svg{opacity:.18}
+.welcome h2{font-size:16px;font-weight:500;color:var(--muted)}
+.welcome p{font-size:12px;color:var(--lbl);max-width:380px;text-align:center;line-height:1.7}
+
+/* geometry diagram */
+.geo-panel{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:14px;margin-bottom:14px}
+.geo-title{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+
+.results{display:none}
+.res-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.res-head h2{font-size:14px;font-weight:600}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;background:#0d2a14;color:var(--grn);border:1px solid var(--grn2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;margin-bottom:14px}
+.sc{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:9px 11px}
+.sc-l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.sc-v{font-size:18px;font-weight:600;font-family:'IBM Plex Mono',monospace;line-height:1}
+.sc-u{font-size:9px;color:var(--muted);margin-left:2px}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:1000px){.cg{grid-template-columns:1fr}}
+.cc{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:11px}
+.ct{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.cw{position:relative;width:100%;height:165px}
+.msg-ok{background:#0d2a14;border:1px solid #196c2e;color:var(--grn);border-radius:5px;padding:6px 10px;font-size:11px;margin-bottom:11px}
+.msg-w{background:#2a1f0d;border:1px solid #6a4a0e;color:var(--amb);border-radius:5px;padding:6px 10px;font-size:11px;margin-bottom:11px}
+.msg-e{background:#2a0d0d;border:1px solid #6a1a1a;color:var(--red);border-radius:5px;padding:6px 10px;font-size:11px;margin-bottom:11px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══ SIDEBAR ═══ -->
+<div class="sb">
+  <div class="sb-head">
+    <h1>BAT Simulation · Elshazly et al. 2025</h1>
+    <p>New Al Minya, Egypt · Three shroud configurations</p>
+  </div>
+  <div class="sb-body">
+
+    <div class="sl">Shroud shape (select one)</div>
+    <div class="shape-row">
+      <div class="shape-btn active" id="sb-naca" onclick="selectShape('naca')">
+        <div class="sname">NACA 9430</div>
+        <div class="ssub">Cp_aug 1.35</div>
+      </div>
+      <div class="shape-btn" id="sb-ep" onclick="selectShape('eppler')">
+        <div class="sname">Eppler 863</div>
+        <div class="ssub">Cp_aug 1.42</div>
+      </div>
+      <div class="shape-btn" id="sb-ell" onclick="selectShape('ellipse')">
+        <div class="sname">Ellipse 40%</div>
+        <div class="ssub">Cp_aug 1.48</div>
+      </div>
+    </div>
+
+    <div class="sl">Shroud geometry (auto-set by shape)</div>
+    <div class="pr"><span>Throat diameter D_t</span><input type="number" id="p_Dt" value="3.0" step="0.05"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Inlet diameter D_in</span><input type="number" id="p_Din" value="3.9" step="0.05"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Exit diameter D_ex</span><input type="number" id="p_Dex" value="3.6" step="0.05"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Shroud length L</span><input type="number" id="p_Lsh" value="4.2" step="0.05"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Power augmentation Cp_aug</span><input type="number" id="p_Cpaug" value="1.35" step="0.01"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Lift slope b₁ (shell)</span><input type="number" id="p_b1" value="1.8" step="0.05"><span class="pr-unit">rad⁻¹</span></div>
+
+    <div class="sl">System mass & inertia</div>
+    <div class="pr"><span>Total mass m</span><input type="number" id="p_m" value="150" step="1"><span class="pr-unit">kg</span></div>
+    <div class="pr"><span>Buoyant force F_b</span><input type="number" id="p_Fb" value="2200" step="10"><span class="pr-unit">N</span></div>
+    <div class="pr"><span>Roll inertia I_xx</span><input type="number" id="p_Ixx" value="850" step="10"><span class="pr-unit">kg·m²</span></div>
+    <div class="pr"><span>Pitch inertia I_yy</span><input type="number" id="p_Iyy" value="650" step="10"><span class="pr-unit">kg·m²</span></div>
+    <div class="pr"><span>Yaw inertia I_zz</span><input type="number" id="p_Izz" value="850" step="10"><span class="pr-unit">kg·m²</span></div>
+
+    <div class="sl">Aerodynamic coefficients</div>
+    <div class="pr"><span>Zero-drag a₀</span><input type="number" id="p_a0" value="0.08" step="0.005"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Pitch moment e₀</span><input type="number" id="p_e0" value="0.05" step="0.01"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Pitch damping e₂</span><input type="number" id="p_e2" value="2.0" step="0.1"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Yaw moment f₀</span><input type="number" id="p_f0" value="0.6" step="0.05"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Yaw damping f₁</span><input type="number" id="p_f1" value="5.0" step="0.1"><span class="pr-unit">—</span></div>
+
+    <div class="sl">4-tether geometry (Vermillion 2014)</div>
+    <div class="pr"><span>Fwd tether x-dist a</span><input type="number" id="p_a" value="2.0" step="0.1"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Aft tether x-dist b</span><input type="number" id="p_b" value="2.0" step="0.1"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Tether z-dist c</span><input type="number" id="p_c" value="1.5" step="0.1"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Lateral separation</span><input type="number" id="p_ws" value="7.0" step="0.1"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Longitudinal sep.</span><input type="number" id="p_ls" value="4.5" step="0.1"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Natural length l₀</span><input type="number" id="p_l0" value="105" step="1"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Stiffness k_t</span><input type="number" id="p_kt" value="800" step="50"><span class="pr-unit">N/m</span></div>
+    <div class="pr"><span>Min tension T_min</span><input type="number" id="p_Tmin" value="50" step="5"><span class="pr-unit">N</span></div>
+
+    <div class="sl">Wind (New Al Minya, Egypt)</div>
+    <div class="pr"><span>Wind speed V∞</span><input type="number" id="p_V" value="8" step="0.5"><span class="pr-unit">m/s</span></div>
+    <div class="pr"><span>Wind heading ψ_w</span><input type="number" id="p_pw" value="0" step="5"><span class="pr-unit">deg</span></div>
+    <div class="pr"><span>Turbulence σ_u</span><input type="number" id="p_su" value="1.2" step="0.1"><span class="pr-unit">m/s</span></div>
+    <div class="pr"><span>Shear exponent α_s</span><input type="number" id="p_sh" value="0.20" step="0.01"><span class="pr-unit">—</span></div>
+
+    <div class="sl">Control & flying envelope</div>
+    <div class="pr"><span>Desired altitude z_des</span><input type="number" id="p_zd" value="100" step="5"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Desired pitch θ_des</span><input type="number" id="p_thd" value="10" step="0.5"><span class="pr-unit">deg</span></div>
+    <div class="pr"><span>Altitude gain k_z</span><input type="number" id="p_kz" value="0.05" step="0.005"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Pitch gain k_θ</span><input type="number" id="p_kth" value="0.08" step="0.005"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Roll gain k_φ</span><input type="number" id="p_kph" value="0.06" step="0.005"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Yaw gain k_ψ</span><input type="number" id="p_kps" value="0.05" step="0.005"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Rate gain k_ω</span><input type="number" id="p_kom" value="0.3" step="0.01"><span class="pr-unit">—</span></div>
+    <div class="pr"><span>Max altitude z_max</span><input type="number" id="p_zm" value="150" step="5"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Min altitude z_min</span><input type="number" id="p_zmn" value="30" step="5"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Max pitch θ_max</span><input type="number" id="p_thx" value="20" step="1"><span class="pr-unit">deg</span></div>
+
+    <div class="sl">Turbine (Skystream 3.7)</div>
+    <div class="pr"><span>Rotor radius r</span><input type="number" id="p_rr" value="1.85" step="0.05"><span class="pr-unit">m</span></div>
+    <div class="pr"><span>Power coeff Cp</span><input type="number" id="p_Cp" value="0.40" step="0.01"><span class="pr-unit">—</span></div>
+
+    <div class="sl">Simulation</div>
+    <div class="pr"><span>Duration T_sim</span><input type="number" id="p_T" value="300" step="10"><span class="pr-unit">s</span></div>
+    <div class="pr"><span>Output step dt_out</span><input type="number" id="p_dt" value="0.5" step="0.1"><span class="pr-unit">s</span></div>
+
+  </div>
+  <div class="run-wrap">
+    <button class="run-btn" id="runBtn" onclick="runSim()">&#9654;&nbsp; Run Simulation</button>
+    <div class="run-status" id="rstatus">Select shroud, set parameters, click Run.</div>
+    <div class="prog"><div class="prog-fill" id="prog"></div></div>
+  </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+
+  <!-- Welcome -->
+  <div class="welcome" id="welcome">
+    <!-- Tether geometry diagram -->
+    <svg width="420" height="260" viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg" style="opacity:1">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#2ea8ff" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- Base station rectangle -->
+      <rect x="130" y="195" width="160" height="45" rx="5" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+      <text x="210" y="215" text-anchor="middle" font-size="10" fill="#8b949e" font-family="IBM Plex Sans,sans-serif">Base station</text>
+      <text x="210" y="229" text-anchor="middle" font-size="9" fill="#5a6a7a" font-family="IBM Plex Mono,monospace">ψ_bs tracking wind</text>
+
+      <!-- Base station tether points -->
+      <circle cx="152" cy="195" r="4" fill="#2ea8ff" opacity=".7"/>
+      <circle cx="268" cy="195" r="4" fill="#2ea8ff" opacity=".7"/>
+      <circle cx="152" cy="218" r="4" fill="#3fb950" opacity=".7"/>
+      <circle cx="268" cy="218" r="4" fill="#3fb950" opacity=".7"/>
+
+      <!-- Shroud ellipse (top view perspective) -->
+      <ellipse cx="210" cy="85" rx="72" ry="28" fill="#161b22" stroke="#2ea8ff" stroke-width="1.5"/>
+      <!-- Turbine inside shroud -->
+      <circle cx="210" cy="85" r="16" fill="none" stroke="#bc8cff" stroke-width="1.2" stroke-dasharray="3,2"/>
+      <text x="210" y="89" text-anchor="middle" font-size="8" fill="#bc8cff" font-family="IBM Plex Sans,sans-serif">turbine</text>
+      <!-- Shroud label -->
+      <text x="210" y="60" text-anchor="middle" font-size="10" fill="#2ea8ff" font-weight="600" font-family="IBM Plex Sans,sans-serif" id="shroud-label">NACA 9430 shroud</text>
+
+      <!-- Shroud tether attachment points -->
+      <circle cx="178" cy="97" r="4" fill="#2ea8ff"/>
+      <circle cx="242" cy="97" r="4" fill="#2ea8ff"/>
+      <circle cx="175" cy="73" r="4" fill="#3fb950"/>
+      <circle cx="245" cy="73" r="4" fill="#3fb950"/>
+
+      <!-- 4 Tethers -->
+      <line x1="178" y1="97" x2="152" y2="195" stroke="#2ea8ff" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <line x1="242" y1="97" x2="268" y2="195" stroke="#2ea8ff" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <line x1="175" y1="73" x2="152" y2="218" stroke="#3fb950" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <line x1="245" y1="73" x2="268" y2="218" stroke="#3fb950" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+      <!-- Tether labels -->
+      <text x="118" y="148" text-anchor="end" font-size="9" fill="#2ea8ff" font-family="IBM Plex Mono,monospace">T₁ fwd-port</text>
+      <text x="302" y="148" font-size="9" fill="#2ea8ff" font-family="IBM Plex Mono,monospace">T₂ fwd-stbd</text>
+      <text x="110" y="170" text-anchor="end" font-size="9" fill="#3fb950" font-family="IBM Plex Mono,monospace">T₃ aft-port</text>
+      <text x="302" y="170" font-size="9" fill="#3fb950" font-family="IBM Plex Mono,monospace">T₄ aft-stbd</text>
+
+      <!-- Tether differential action labels -->
+      <text x="210" y="135" text-anchor="middle" font-size="9" fill="#5a6a7a" font-family="IBM Plex Sans,sans-serif">fwd pair: pitch control</text>
+      <text x="210" y="147" text-anchor="middle" font-size="9" fill="#5a6a7a" font-family="IBM Plex Sans,sans-serif">port/stbd: roll control</text>
+      <text x="210" y="159" text-anchor="middle" font-size="9" fill="#5a6a7a" font-family="IBM Plex Sans,sans-serif">diagonal: yaw control</text>
+      <text x="210" y="171" text-anchor="middle" font-size="9" fill="#5a6a7a" font-family="IBM Plex Sans,sans-serif">all 4 sync: altitude</text>
+
+      <!-- Wind arrow -->
+      <line x1="28" y1="85" x2="80" y2="85" stroke="#d29922" stroke-width="1.5" marker-end="url(#arr)" style="stroke:#d29922"/>
+      <text x="18" y="89" font-size="9" fill="#d29922" font-family="IBM Plex Sans,sans-serif">V∞</text>
+
+      <!-- Altitude annotation -->
+      <line x1="310" y1="85" x2="310" y2="195" stroke="#5a6a7a" stroke-width="0.8" stroke-dasharray="2,2"/>
+      <text x="320" y="143" font-size="9" fill="#5a6a7a" font-family="IBM Plex Mono,monospace">z_g</text>
+    </svg>
+    <h2>BAT 4-tether system</h2>
+    <p>Select a shroud shape (NACA 9430, Eppler 863, or Ellipse 40%) from the left panel, adjust parameters for New Al Minya conditions, then click <strong>Run Simulation</strong>.</p>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="res-head">
+      <h2 id="res-title">Simulation results — NACA 9430</h2>
+      <span class="badge" id="res-badge">300s · 8 m/s</span>
+    </div>
+    <div id="msgs"></div>
+    <div class="stats">
+      <div class="sc"><div class="sc-l">Mean altitude</div><div class="sc-v" id="sv-z" style="color:var(--acc)">—<span class="sc-u">m</span></div></div>
+      <div class="sc"><div class="sc-l">Mean pitch θ</div><div class="sc-v" id="sv-th" style="color:var(--grn)">—<span class="sc-u">°</span></div></div>
+      <div class="sc"><div class="sc-l">Max tension</div><div class="sc-v" id="sv-Tm" style="color:var(--amb)">—<span class="sc-u">N</span></div></div>
+      <div class="sc"><div class="sc-l">Net energy</div><div class="sc-v" id="sv-E" style="color:var(--grn)">—<span class="sc-u">Wh</span></div></div>
+      <div class="sc"><div class="sc-l">Mean power</div><div class="sc-v" id="sv-P" style="color:var(--acc)">—<span class="sc-u">W</span></div></div>
+      <div class="sc"><div class="sc-l">Altitude std</div><div class="sc-v" id="sv-zs" style="color:var(--muted)">—<span class="sc-u">m</span></div></div>
+      <div class="sc"><div class="sc-l">Pitch std</div><div class="sc-v" id="sv-ths" style="color:var(--muted)">—<span class="sc-u">°</span></div></div>
+      <div class="sc"><div class="sc-l">Cp augmented</div><div class="sc-v" id="sv-aug" style="color:var(--pur)">—<span class="sc-u">×</span></div></div>
+    </div>
+    <div class="cg">
+      <div class="cc"><div class="ct">Altitude z_g (m)</div><div class="cw"><canvas id="ch-z" role="img" aria-label="Altitude vs time"></canvas></div></div>
+      <div class="cc"><div class="ct">Euler angles (deg)</div><div class="cw"><canvas id="ch-eu" role="img" aria-label="Euler angles"></canvas></div></div>
+      <div class="cc"><div class="ct">Tether tensions T₁–T₄ (N)</div><div class="cw"><canvas id="ch-T" role="img" aria-label="Tether tensions"></canvas></div></div>
+      <div class="cc"><div class="ct">Power: generated vs required (W)</div><div class="cw"><canvas id="ch-P" role="img" aria-label="Power"></canvas></div></div>
+      <div class="cc"><div class="ct">Cumulative net energy (Wh)</div><div class="cw"><canvas id="ch-E" role="img" aria-label="Energy"></canvas></div></div>
+      <div class="cc"><div class="ct">Body velocities u, v, w (m/s)</div><div class="cw"><canvas id="ch-vel" role="img" aria-label="Velocities"></canvas></div></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+const SHAPES={
+  naca:   {name:'NACA 9430',  Dt:3.0,Din:3.9,Dex:3.6,L:4.2,Cpaug:1.35,b1:1.80,a0:0.082,e0:0.05,f0:0.55},
+  eppler: {name:'Eppler 863', Dt:3.0,Din:4.1,Dex:3.8,L:4.5,Cpaug:1.42,b1:1.95,a0:0.078,e0:0.06,f0:0.60},
+  ellipse:{name:'Ellipse 40%',Dt:3.0,Din:4.5,Dex:4.0,L:4.8,Cpaug:1.48,b1:2.05,a0:0.075,e0:0.055,f0:0.62},
+};
+let currentShape='naca';
+const charts={};
+
+function selectShape(s){
+  currentShape=s;
+  ['naca','eppler','ellipse'].forEach(k=>{
+    document.getElementById('sb-'+({naca:'naca',eppler:'ep',ellipse:'ell'}[k])).classList.toggle('active',k===s);
+  });
+  const sh=SHAPES[s];
+  document.getElementById('p_Dt').value=sh.Dt;
+  document.getElementById('p_Din').value=sh.Din;
+  document.getElementById('p_Dex').value=sh.Dex;
+  document.getElementById('p_Lsh').value=sh.L;
+  document.getElementById('p_Cpaug').value=sh.Cpaug;
+  document.getElementById('p_b1').value=sh.b1;
+  document.getElementById('p_a0').value=sh.a0;
+  document.getElementById('p_e0').value=sh.e0;
+  document.getElementById('p_f0').value=sh.f0;
+  document.getElementById('shroud-label').textContent=sh.name+' shroud';
+}
+
+function gv(id){return parseFloat(document.getElementById(id).value)||0;}
+
+function makeRng(seed){let s=seed%2147483647;return()=>{s=s*16807%2147483647;return(s-1)/2147483646;};}
+
+function rotBG(phi,theta,psi){
+  const cp=Math.cos(phi),sp=Math.sin(phi),ct=Math.cos(theta),st=Math.sin(theta),cy=Math.cos(psi),sy=Math.sin(psi);
+  return[[ct*cy,sp*st*cy-cp*sy,cp*st*cy+sp*sy],
+         [ct*sy,sp*st*sy+cp*cy,cp*st*sy-sp*cy],
+         [-st,sp*ct,cp*ct]];
+}
+const rot =(R,v)=>[R[0][0]*v[0]+R[0][1]*v[1]+R[0][2]*v[2],R[1][0]*v[0]+R[1][1]*v[1]+R[1][2]*v[2],R[2][0]*v[0]+R[2][1]*v[1]+R[2][2]*v[2]];
+const rotT=(R,v)=>[R[0][0]*v[0]+R[1][0]*v[1]+R[2][0]*v[2],R[0][1]*v[0]+R[1][1]*v[1]+R[2][1]*v[2],R[0][2]*v[0]+R[1][2]*v[1]+R[2][2]*v[2]];
+
+function deriv(st,p,tk){
+  const[xg,yg,zg,u,v,w,phi,theta,psi,pr,qr,rr,l1,l2,l3,l4,vt1,vt2,vt3,vt4]=st;
+  const{m,Fb,Aref,dref,Ixx,Iyy,Izz,a0,b1,e0,e2,f0,f1,kt,ws2,ls2,c_z,a_t,b_t,
+        Vinf,psiw,kz,kth,kph,kps,kom,kT,Tmin,thdes,zsp,tau_w,rw_oss,uH,uL,sh,zmin}=p;
+  const G=9.81,RHO=1.225;
+
+  /* wind at this altitude with shear */
+  const zRef=10, vz=Vinf*Math.pow(Math.max(zg,1)/zRef,sh);
+  const vwg=[vz*Math.cos(psiw)+tk[0], vz*Math.sin(psiw)+tk[1], tk[2]];
+  const R=rotBG(phi,theta,psi);
+  const vwb=rotT(R,vwg);
+  const vrel=[vwb[0]-u,vwb[1]-v,vwb[2]-w];
+  const vapp=Math.max(Math.sqrt(vrel[0]**2+vrel[1]**2+vrel[2]**2),0.5);
+  const alpha=Math.atan2(-vrel[2],Math.max(vrel[0],0.01));
+  const beta=Math.asin(Math.max(-1,Math.min(1,vrel[1]/vapp)));
+
+  /* aero — shroud cross-section (Eq. 3–6) */
+  const qdyn=0.5*RHO*vapp*vapp;
+  const Cd=a0+0.02*alpha*alpha+0.02*beta*beta;
+  const Cl=b1*alpha; const Cs=0.8*beta;
+  const Fx=-qdyn*Aref*Cd, Fy=qdyn*Aref*Cs, Fz=-qdyn*Aref*Cl;
+  const qAd=qdyn*Aref*dref;
+  const My=qAd*(e0+0.5*alpha-e2*qr*dref/vapp);
+  const Mz=qAd*(f0*beta   -f1*rr*dref/vapp);
+
+  /* buoyancy in body frame */
+  const Feb=rotT(R,[0,0,Fb-m*G]);
+
+  /* 4 tethers — BAT geometry (Vermillion 2014 Fig. 1) */
+  /* shroud attachment in body frame */
+  const att=[[a_t, ws2,-c_z],[a_t,-ws2,-c_z],[-b_t, ws2,-c_z],[-b_t,-ws2,-c_z]];
+  /* base station attachment in ground frame */
+  const bs=[[ls2, ws2,0],[ls2,-ws2,0],[-ls2, ws2,0],[-ls2,-ws2,0]];
+  const lArr=[l1,l2,l3,l4], vtArr=[vt1,vt2,vt3,vt4];
+  let Ft=[0,0,0],Mt=[0,0,0];
+  const Ts=[0,0,0,0];
+  for(let i=0;i<4;i++){
+    const rA=rot(R,att[i]);
+    const rv=[xg+rA[0]-bs[i][0], yg+rA[1]-bs[i][1], zg+rA[2]-bs[i][2]];
+    const len=Math.sqrt(rv[0]**2+rv[1]**2+rv[2]**2);
+    const Ti=Math.max(0,kt*(len-lArr[i]));
+    Ts[i]=Ti;
+    if(Ti>0){
+      const unit=[-rv[0]/len,-rv[1]/len,-rv[2]/len];
+      const fb=rotT(R,[Ti*unit[0],Ti*unit[1],Ti*unit[2]]);
+      Ft[0]+=fb[0];Ft[1]+=fb[1];Ft[2]+=fb[2];
+      Mt[0]+=(att[i][1]*fb[2]-att[i][2]*fb[1]);
+      Mt[1]+=(att[i][2]*fb[0]-att[i][0]*fb[2]);
+      Mt[2]+=(att[i][0]*fb[1]-att[i][1]*fb[0]);
+    }
+  }
+
+  /* hierarchical controller (Section IV) */
+  const ez=zg-zsp, eth=theta-thdes, ephi=phi;
+  const epsi=((psi-psiw)+Math.PI)%(2*Math.PI)-Math.PI;
+  const uA=-kz*ez-0.15*w, uPi=-kth*eth-kom*qr, uRo=-kph*ephi-kom*pr, uYa=-kps*epsi-kom*rr;
+  const upre=[uA+uPi+uRo+uYa, uA+uPi-uRo-uYa, uA-uPi+uRo-uYa, uA-uPi-uRo+uYa];
+  const cmd=upre.map((u2,i)=>{const usf=Math.min(u2,kT*(Ts[i]-Tmin));return usf>uH?1:usf<-uH?-1:usf>uL?1:usf<-uL?-1:0;});
+  const dv_t=vtArr.map((v2,i)=>(1/tau_w)*(rw_oss*cmd[i]-v2));
+
+  /* kinematics & dynamics */
+  const secT=1/Math.max(Math.cos(theta),0.05);
+  const dPhi=pr+(qr*Math.sin(phi)+rr*Math.cos(phi))*Math.tan(theta);
+  const dTh=qr*Math.cos(phi)-rr*Math.sin(phi);
+  const dPs=(qr*Math.sin(phi)+rr*Math.cos(phi))*secT;
+  const Ftot=[Feb[0]+Fx+Ft[0], Feb[1]+Fy+Ft[1], Feb[2]+Fz+Ft[2]];
+  const du=v*rr-w*qr+Ftot[0]/m, dv=w*pr-u*rr+Ftot[1]/m, dw_=u*qr-v*pr+Ftot[2]/m;
+  const dp=(1/Ixx)*((Iyy-Izz)*qr*rr+Mt[0]);
+  const dq=(1/Iyy)*((Izz-Ixx)*pr*rr+My+Mt[1]);
+  const dr=(1/Izz)*((Ixx-Iyy)*pr*qr+Mz+Mt[2]);
+  const vg=rot(R,[u,v,w]);
+  return[vg[0],vg[1],vg[2],du,dv,dw_,dPhi,dTh,dPs,dp,dq,dr,
+         vtArr[0],vtArr[1],vtArr[2],vtArr[3],dv_t[0],dv_t[1],dv_t[2],dv_t[3]];
+}
+
+function rk4(st,h,p,tk){
+  const k1=deriv(st,p,tk);
+  const s2=st.map((x,i)=>x+.5*h*k1[i]);
+  const k2=deriv(s2,p,tk);
+  const s3=st.map((x,i)=>x+.5*h*k2[i]);
+  const k3=deriv(s3,p,tk);
+  const s4=st.map((x,i)=>x+h*k3[i]);
+  const k4=deriv(s4,p,tk);
+  return st.map((x,i)=>x+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6);
+}
+
+function clamp(st,p){
+  const s=[...st];
+  s[2]=Math.max(s[2],p.zmin);
+  s[6]=Math.max(-Math.PI/2,Math.min(Math.PI/2,s[6]));
+  s[7]=Math.max(-Math.PI/3,Math.min(Math.PI/3,s[7]));
+  for(let i=3;i<=5;i++)s[i]=Math.max(-50,Math.min(50,s[i]));
+  for(let i=9;i<=11;i++)s[i]=Math.max(-2,Math.min(2,s[i]));
+  return s;
+}
+
+function runSim(){
+  const btn=document.getElementById('runBtn');
+  btn.disabled=true; btn.textContent='Running…';
+  setTimeout(()=>{try{doSim();}catch(e){
+    document.getElementById('rstatus').textContent='Error: '+e.message;
+    btn.disabled=false;btn.textContent='▶ Run Simulation';
+  }},30);
+}
+
+function doSim(){
+  const sh=SHAPES[currentShape];
+  const Dt=gv('p_Dt'), Aref=Math.PI*(Dt/2)**2;
+  const dref=gv('p_Lsh');  /* use shroud length as reference length */
+  const Cpaug=gv('p_Cpaug');
+  const m=gv('p_m'),Fb=gv('p_Fb'),Ixx=gv('p_Ixx'),Iyy=gv('p_Iyy'),Izz=gv('p_Izz');
+  const a0=gv('p_a0'),b1=gv('p_b1'),e0=gv('p_e0'),e2=gv('p_e2'),f0=gv('p_f0'),f1=gv('p_f1');
+  const a_t=gv('p_a'),b_t=gv('p_b'),c_z=gv('p_c'),ws=gv('p_ws'),ls=gv('p_ls');
+  const l0=gv('p_l0'),kt=gv('p_kt'),Tmin=gv('p_Tmin');
+  const Vinf=gv('p_V'),psiw=gv('p_pw')*Math.PI/180,su=gv('p_su'),shear=gv('p_sh');
+  const zdes=gv('p_zd'),thdesD=gv('p_thd');
+  const kz=gv('p_kz'),kth=gv('p_kth'),kph=gv('p_kph'),kps=gv('p_kps'),kom=gv('p_kom');
+  const zmax=gv('p_zm'),zmin=gv('p_zmn'),thmax=gv('p_thx')*Math.PI/180;
+  const rr=gv('p_rr'),Cp=gv('p_Cp');
+  const Tsim=Math.min(gv('p_T'),600),dtOut=Math.max(gv('p_dt'),0.1);
+
+  const thdes=Math.min(Math.max(thdesD*Math.PI/180, 2*Math.PI/180), thmax);
+  const zsp=Math.min(Math.max(zdes,zmin),zmax);
+
+  const p={m,Fb,Aref,dref,Ixx,Iyy,Izz,a0,b1,e0,e2,f0,f1,
+           kt,ws2:ws/2,ls2:ls/2,c_z,a_t,b_t,Vinf,psiw,
+           kz,kth,kph,kps,kom,kT:0.002,Tmin,thdes,zsp,zmin,sh:shear,
+           tau_w:0.5,rw_oss:0.045,uH:0.6,uL:0.2};
+
+  /* RK4 internal step h=0.02s (stable for eigenvalue ~6 rad/s) */
+  const h=0.02, spo=Math.max(1,Math.round(dtOut/h));
+  const Nout=Math.floor(Tsim/dtOut), Ntot=Nout*spo;
+
+  /* Dryden turbulence */
+  const rnd=makeRng(42), tau_d=533/Math.max(Vinf,1);
+  let ug=0,vg_t=0,wg_t=0;
+  const TC=new Array(Ntot);
+  for(let i=0;i<Ntot;i++){
+    ug  +=(-ug  /tau_d+su*Math.sqrt(2/tau_d))*h+su*Math.sqrt(2*h/tau_d)*rnd();
+    vg_t+=(-vg_t/tau_d+su*Math.sqrt(2/tau_d))*h+su*Math.sqrt(2*h/tau_d)*rnd();
+    wg_t+=(-wg_t/tau_d+su*.7*Math.sqrt(2/tau_d))*h+su*.7*Math.sqrt(2*h/tau_d)*rnd();
+    TC[i]=[ug,vg_t,wg_t];
+  }
+
+  let st=[0,0,100,0,0,0,0,thdes,0,0,0,0,l0,l0,l0,l0,0,0,0,0];
+  const t_=[],z_=[],phi_=[],th_=[],psi_=[];
+  const u_=[],v_=[],w_=[],T1=[],T2=[],T3=[],T4=[],Pg_=[],Pr_=[];
+
+  function getTensions(st){
+    const[xg,yg,zg,,,,phi,theta,psi,,,, l1,l2,l3,l4]=st;
+    const R=rotBG(phi,theta,psi);
+    const att=[[a_t,ws/2,-c_z],[a_t,-ws/2,-c_z],[-b_t,ws/2,-c_z],[-b_t,-ws/2,-c_z]];
+    const bs=[[ls/2,ws/2,0],[ls/2,-ws/2,0],[-ls/2,ws/2,0],[-ls/2,-ws/2,0]];
+    return[l1,l2,l3,l4].map((l,i)=>{
+      const rA=rot(R,att[i]);
+      const rv=[xg+rA[0]-bs[i][0],yg+rA[1]-bs[i][1],zg+rA[2]-bs[i][2]];
+      return Math.max(0,kt*(Math.sqrt(rv[0]**2+rv[1]**2+rv[2]**2)-l));
+    });
+  }
+
+  let si=0;
+  for(let k=0;k<Nout;k++){
+    for(let s=0;s<spo;s++){st=rk4(st,h,p,TC[si]||[0,0,0]);st=clamp(st,p);si++;}
+    const[xg,yg,zg,u,v,w,phi,theta,psi]=st;
+    const Ts=getTensions(st);
+    /* augmented power: shroud accelerates axial flow */
+    const zRef=10, vz=Vinf*Math.pow(Math.max(zg,1)/zRef,shear);
+    const vax=Math.max(vz*Math.cos(theta),0);
+    const vax_aug=vax*Math.cbrt(Cpaug); /* augmented velocity */
+    const Pg=Math.min(0.5*1.225*Math.PI*rr*rr*vax_aug**3*Cp,2400);
+    const vtA=st.slice(16,20);
+    const Pr=(1/.85)*Ts.reduce((s,Ti,i)=>s+Math.abs(Ti*(vtA[i]||0)),0);
+    t_.push(k*dtOut);z_.push(+zg.toFixed(2));
+    phi_.push(+(phi*180/Math.PI).toFixed(2));th_.push(+(theta*180/Math.PI).toFixed(2));psi_.push(+(psi*180/Math.PI).toFixed(2));
+    u_.push(+u.toFixed(3));v_.push(+v.toFixed(3));w_.push(+w.toFixed(3));
+    T1.push(+Ts[0].toFixed(0));T2.push(+Ts[1].toFixed(0));T3.push(+Ts[2].toFixed(0));T4.push(+Ts[3].toFixed(0));
+    Pg_.push(+Pg.toFixed(1));Pr_.push(+Pr.toFixed(1));
+    if(k%20===0){document.getElementById('prog').style.width=(k/Nout*100)+'%';
+      document.getElementById('rstatus').textContent=`t = ${(k*dtOut).toFixed(0)}s / ${Tsim}s`;}
+  }
+  document.getElementById('prog').style.width='100%';
+
+  let eAcc=0;
+  const E_=Pg_.map((p2,i)=>{eAcc+=(p2-Pr_[i])*dtOut/3600;return +eAcc.toFixed(4);});
+  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+  const std=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);};
+  const allT=[...T1,...T2,...T3,...T4];
+  const Tmax=Math.max(...allT), Tpos=allT.filter(t=>t>0), Tmin2=Tpos.length?Math.min(...Tpos):0;
+
+  const sv=(id,v,d=1,u='')=>document.getElementById(id).innerHTML=v.toFixed(d)+'<span class="sc-u">'+u+'</span>';
+  sv('sv-z',mean(z_),1,'m');sv('sv-th',mean(th_),1,'°');sv('sv-Tm',Tmax,0,'N');
+  sv('sv-E',eAcc,2,'Wh');sv('sv-P',mean(Pg_),0,'W');sv('sv-zs',std(z_),2,'m');
+  sv('sv-ths',std(th_),2,'°');sv('sv-aug',Cpaug,2,'×');
+
+  document.getElementById('res-title').textContent='Simulation results — '+sh.name;
+  document.getElementById('res-badge').textContent=`${Tsim}s · ${Vinf} m/s`;
+
+  let msgs='';
+  if(Tmin2<Tmin&&Tpos.length>0) msgs+=`<div class="msg-w">One or more tethers went slack (T &lt; ${Tmin} N). Anti-windup active.</div>`;
+  if(Tmax>5000) msgs+=`<div class="msg-w">Peak tension ${Tmax.toFixed(0)} N exceeds 5000 N limit.</div>`;
+  msgs+=eAcc>0?`<div class="msg-ok">Net energy: ${eAcc.toFixed(2)} Wh · Mean power: ${mean(Pg_).toFixed(0)} W · Shroud augmentation: ${Cpaug}× · Shape: ${sh.name}</div>`:
+    `<div class="msg-e">Net energy negative — increase wind speed or reduce turbulence.</div>`;
+  document.getElementById('msgs').innerHTML=msgs;
+
+  const gc='rgba(255,255,255,0.055)',tc='#8b949e';
+  const tL=t_.map(t=>t.toFixed(0));
+  const base={responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:tc,maxTicksLimit:6,font:{size:10}},grid:{color:gc},title:{display:true,text:'Time (s)',color:tc,font:{size:10}}},
+            y:{ticks:{color:tc,maxTicksLimit:5,font:{size:10}},grid:{color:gc}}}};
+
+  function mk(id,ds,yl,leg){
+    if(charts[id])charts[id].destroy();
+    charts[id]=new Chart(document.getElementById(id),{type:'line',data:{labels:tL,datasets:ds},
+      options:{...base,plugins:{legend:{display:!!leg,labels:{color:tc,boxWidth:8,font:{size:10}}}},
+        scales:{...base.scales,y:{...base.scales.y,title:{display:true,text:yl,color:tc,font:{size:10}}}}}});
+  }
+  mk('ch-z',[{label:'z_g',data:z_,borderColor:'#2ea8ff',borderWidth:1.5,pointRadius:0,fill:false},
+             {label:'z_des',data:t_.map(()=>zsp),borderColor:'#d29922',borderWidth:1,borderDash:[5,4],pointRadius:0,fill:false}],'z (m)',true);
+  mk('ch-eu',[{label:'φ',data:phi_,borderColor:'#2ea8ff',borderWidth:1.4,pointRadius:0,fill:false},
+              {label:'θ',data:th_, borderColor:'#3fb950',borderWidth:1.4,pointRadius:0,fill:false},
+              {label:'ψ',data:psi_,borderColor:'#d29922',borderWidth:1.2,pointRadius:0,fill:false}],'deg',true);
+  mk('ch-T',[{label:'T₁ fwd-port',data:T1,borderColor:'#2ea8ff',borderWidth:1.2,pointRadius:0,fill:false},
+             {label:'T₂ fwd-stbd',data:T2,borderColor:'#3fb950',borderWidth:1.2,pointRadius:0,fill:false},
+             {label:'T₃ aft-port',data:T3,borderColor:'#d29922',borderWidth:1.2,pointRadius:0,fill:false},
+             {label:'T₄ aft-stbd',data:T4,borderColor:'#f85149',borderWidth:1.2,pointRadius:0,fill:false}],'Tension (N)',true);
+  mk('ch-P',[{label:'Generated',data:Pg_,borderColor:'#3fb950',borderWidth:1.5,pointRadius:0,fill:false},
+             {label:'Required',data:Pr_,borderColor:'#f85149',borderWidth:1.2,pointRadius:0,fill:false}],'Power (W)',true);
+  mk('ch-E',[{label:'Net energy',data:E_,borderColor:'#bc8cff',borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:'rgba(188,140,255,0.07)'}],'Energy (Wh)',false);
+  mk('ch-vel',[{label:'u',data:u_,borderColor:'#2ea8ff',borderWidth:1.2,pointRadius:0,fill:false},
+               {label:'v',data:v_,borderColor:'#3fb950',borderWidth:1.2,pointRadius:0,fill:false},
+               {label:'w',data:w_,borderColor:'#d29922',borderWidth:1.2,pointRadius:0,fill:false}],'m/s',true);
+
+  document.getElementById('welcome').style.display='none';
+  document.getElementById('results').style.display='block';
+  const btn=document.getElementById('runBtn');
+  btn.disabled=false;btn.textContent='▶ Run Simulation';
+  document.getElementById('rstatus').textContent=`Done — ${Nout} steps`;
+  document.getElementById('prog').style.width='0%';
+}
+</script>
+</body>
+</html>

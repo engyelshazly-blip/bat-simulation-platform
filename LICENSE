@@ -1,0 +1,70 @@
+MIT License
+
+Copyright (c) 2026 Engy Elshazly
+The British University in Egypt (BUE) in partnership with
+London South Bank University (LSBU)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+────────────────────────────────────────────────────────────────────────────────
+
+ACADEMIC CITATION
+
+If you use this platform in academic work, please cite:
+
+  Elshazly, E., Ye, X., Chaer, I., & Elbaz, A. (2025).
+  Aerodynamic investigation and optimal elliptical shroud design for a
+  buoyant airborne turbine system with Egyptian wind resource viability
+  assessment for New Al Minya.
+  Results in Engineering, 25, 104365.
+  https://doi.org/10.1016/j.rineng.2025.104365
+
+and the original control system reference:
+
+  Vermillion, C., Grunnagle, T., Lim, R., & Kolmanovsky, I. (2014).
+  Model-based plant design and hierarchical control of a prototype
+  lighter-than-air wind energy system, with experimental flight test results.
+  IEEE Transactions on Control Systems Technology, 22(2), 531–542.
+  https://doi.org/10.1109/TCST.2013.2263505
+
+────────────────────────────────────────────────────────────────────────────────
+
+RESEARCH CONTEXT
+
+This platform was developed as part of a PhD thesis:
+
+  "Aerodynamic Investigation, Control Assessment and Airborne Wind Energy
+   Viability Study in Egypt"
+
+  Researcher : Engy Elshazly
+  Institution: The British University in Egypt (BUE) /
+               London South Bank University (LSBU)
+  Supervisor : Prof. Ahmed Elbaz
+  Funding    : PRIMA/STDF Project ID 47055
+
+The simulation engine implements the 6-DOF dynamics model and hierarchical
+control architecture from Vermillion et al. (2014), extended with:
+  - Three shroud configurations: NACA 9430, Eppler 863, Ellipse 40%
+  - Egyptian wind resource parameters (New Al Minya)
+  - Wind shear modelling for desert terrain
+  - Power augmentation factors from Elshazly et al. (2025)
+  - RK4 numerical integration with Dryden turbulence (MIL-F-8785C)
+  - Physics-Informed Neural Network (PINN) co-design framework
+
+────────────────────────────────────────────────────────────────────────────────

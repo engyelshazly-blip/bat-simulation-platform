@@ -1,0 +1,38 @@
+# ============================================================
+# BAT Simulation Platform — Python Requirements
+# Altaeros Buoyant Airborne Turbine · 6-DOF Simulation Engine
+# Elshazly, Ye, Chaer & Elbaz (2025), Results in Engineering
+# ============================================================
+#
+# Install all dependencies with:
+#   pip install -r requirements.txt
+#
+# Python version: 3.9 or higher recommended
+# Tested on: Python 3.14.0 (Windows 11)
+
+# ── Core numerical computing ──────────────────────────────────
+numpy>=1.24.0               # Array operations, linear algebra, RK4 integration
+scipy>=1.10.0               # ODE integration (solve_ivp), linear algebra (LQR via linalg)
+
+# ── Visualisation ─────────────────────────────────────────────
+matplotlib>=3.6.0           # Time-history plots, 10-panel simulation results
+
+# ── PINN & deep learning (for pinn_train.py) ─────────────────
+torch>=2.0.0                # Physics-Informed Neural Network training
+# Alternative: tensorflow>=2.12.0
+
+# ── NMPC & optimal control (for future nmpc_controller.py) ───
+# casadi>=3.6.0             # Nonlinear MPC / CasADi (uncomment when needed)
+
+# ── Reinforcement learning (for future rl_altitude_policy.py) ─
+# stable-baselines3>=2.0.0  # PPO / DDPG RL agent (uncomment when needed)
+# gymnasium>=0.29.0          # RL environment wrapper
+
+# ── Gaussian process (for future gp_wind_estimator.py) ───────
+# scikit-learn>=1.3.0       # GP regression (uncomment when needed)
+# gpytorch>=1.11.0          # GPU-accelerated GP (uncomment when needed)
+
+# ── Utilities ─────────────────────────────────────────────────
+tqdm>=4.65.0                # Progress bars for long simulation runs
+pandas>=1.5.0               # Data export (CSV, Excel) for results
+openpyxl>=3.1.0             # Excel export support for pandas
